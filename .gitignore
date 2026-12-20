@@ -1,0 +1,8 @@
+/build/
+/models/
+*.gguf
+__pycache__/
+*.pyc
+.env
+core
+core.*
