@@ -9,6 +9,7 @@
 #include <llama-cpp.h>
 #include <ggml-backend.h>
 #include <server-decision.h>
+#include <json-schema-to-grammar.h>
 
 #include <algorithm>
 #include <array>
@@ -152,6 +153,7 @@ bool suggest(Input history, const llama_vocab * vocab, Draft & draft) {
 struct ReplyText {
     char piece[1024 + 3];
     int held = 0;
+    string * buffer = nullptr;
 
     void emit(const llama_vocab * vocab, llama_token token) {
         int n = llama_token_to_piece(vocab, token, piece + held, 1024, 0, false);
@@ -162,7 +164,8 @@ struct ReplyText {
         while (start > 0 && n - start < 4 && (piece[start] & 0xc0) == 0x80) --start;
         const int length = std::countl_one(static_cast<unsigned char>(piece[start]));
         held = length <= 4 && length > n - start ? n - start : 0;
-        if (n > held) std::cout.write(piece, n - held).flush();
+        if (buffer) buffer->append(piece, n - held);
+        else if (n > held) std::cout.write(piece, n - held).flush();
         if (held) std::memmove(piece, piece + n - held, held);
     }
 
@@ -176,19 +179,39 @@ struct ReplyText {
 class Sampler {
     llama_sampler_ptr chain;
     std::vector<llama_token_data> candidates;
+    const bool constrained = false;
 public:
     explicit Sampler(int vocab) : chain(sampling::make_chain(vocab)), candidates(vocab) {}
+    Sampler(const llama_vocab * vocab, const json & schema)
+        : chain(llama_sampler_chain_init(llama_sampler_chain_default_params())),
+          candidates(llama_vocab_n_tokens(vocab)), constrained(true) {
+        const auto grammar = json_schema_to_grammar(schema, true);
+        auto filter = llama_sampler_init_grammar(vocab, grammar.c_str(), "root");
+        if (!filter) throw std::invalid_argument("unsupported response schema");
+        llama_sampler_chain_add(chain.get(), filter);
+        llama_sampler_chain_add(chain.get(), llama_sampler_init_greedy());
+    }
+    llama_token select(Output logits) {
+        if (logits.size() != candidates.size()) throw runtime_error("invalid sampling logits");
+        size_t count;
+        if (constrained) {
+            // Grammar can reject all top-k tokens. Never prune before masking.
+            count = logits.size();
+            for (size_t i = 0; i < count; ++i) candidates[i] = {llama_token(i), logits[i], 0};
+        } else count = sampling::filter(logits, candidates.data());
+        llama_token_data_array cur{candidates.data(), count, -1, false};
+        llama_sampler_apply(chain.get(), &cur);
+        if (size_t(cur.selected) >= cur.size || !std::isfinite(cur.data[cur.selected].logit))
+            throw runtime_error("invalid sampler selection");
+        return cur.data[cur.selected].id;
+    }
     void reset() { llama_sampler_reset(chain.get()); }
     llama_token next(Decoder & engine, Input input) {
         auto logits = engine.append(input);
-        if (logits.size() != candidates.size()) throw runtime_error("invalid sampling logits");
         // Accept only committed tokens: /continue may use the pending draw,
         // but a new question discards it. Earlier tokens leave the penalty window.
         for (auto id : input.last(std::min(input.size(), sampling::window))) llama_sampler_accept(chain.get(), id);
-        llama_token_data_array cur{candidates.data(), sampling::filter(logits, candidates.data()), -1, false};
-        llama_sampler_apply(chain.get(), &cur);
-        if (size_t(cur.selected) >= cur.size) throw runtime_error("invalid sampler selection");
-        return cur.data[cur.selected].id;
+        return select(logits);
     }
 };
 
@@ -258,19 +281,28 @@ Tokens chat_prefix(const llama_vocab * vocab, std::string_view format, llama_tok
     return prefix;
 }
 
-void chat(Decoder & engine, const llama_model * model, int capacity, int limit, bool sample_tokens) {
-    auto vocab = llama_model_get_vocab(model);
-    const char * tmpl = llama_model_chat_template(model, nullptr);
-    const std::string_view format = tmpl ? tmpl : "";
-    if (format.find("<|im_start|>") == format.npos || format.find("<|im_end|>") == format.npos)
-        throw runtime_error("chat requires a ChatML template; use check or bench for raw GGUFs");
-    const auto user = tokenize(vocab, "<|im_start|>user\n", true);
+string assistant_suffix(std::string_view format) {
     string suffix = "<|im_end|>\n<|im_start|>assistant\n";
     if (format.find("assistant\\n<think>") != format.npos) suffix += "<think>";
     else if (format.find("<think></think>") != format.npos) suffix += "<think></think>";
     else if (format.find("<think>\\n\\n</think>") != format.npos ||
              format.find("<think>\n\n</think>") != format.npos) suffix += "<think>\n\n</think>\n\n";
-    const auto assistant = tokenize(vocab, suffix, true);
+    return suffix;
+}
+
+std::string_view chat_format(const llama_model * model) {
+    const char * tmpl = llama_model_chat_template(model, nullptr);
+    const std::string_view format = tmpl ? tmpl : "";
+    if (format.find("<|im_start|>") == format.npos || format.find("<|im_end|>") == format.npos)
+        throw runtime_error("chat requires a ChatML template; use check or bench for raw GGUFs");
+    return format;
+}
+
+void chat(Decoder & engine, const llama_model * model, int capacity, int limit, bool sample_tokens) {
+    auto vocab = llama_model_get_vocab(model);
+    const auto format = chat_format(model);
+    const auto user = tokenize(vocab, "<|im_start|>user\n", true);
+    const auto assistant = tokenize(vocab, assistant_suffix(format), true);
     // ChatML supplies its own opening token. In some vocabularies
     // <|im_start|> itself is BOS; automatic BOS would duplicate it.
     const auto prefix = chat_prefix(vocab, format, user.front());
@@ -690,12 +722,13 @@ float label_score(const auto & head, size_t group, size_t & cursor, Output logit
 
 void decide_set(DecisionEncoder & engine, EncoderReference * ref, const server_decision_context & protocol,
                 const json & state, const std::vector<server_decision_question> & questions,
-                int capacity, json & answers) {
+                int capacity, json & answers, size_t & input_tokens) {
     server_task task;
     protocol.fill_task_set(state, questions, {}, nullptr, {}, task);
     const auto & ids = task.tokens.get_tokens();
     if (ids.empty() || ids.size() > size_t(std::min(capacity, 16384)))
-        throw runtime_error("packed decision prompt outside context");
+        throw std::invalid_argument("packed decision prompt outside context");
+    input_tokens += ids.size();
     const auto & head = task.decision;
     std::vector<int32_t> positions;
     positions.reserve(questions.size());
@@ -734,29 +767,27 @@ void decide_set(DecisionEncoder & engine, EncoderReference * ref, const server_d
 }
 
 template<class Engine, class Baseline>
-void decide(Engine & engine, server_decision_context & protocol, int capacity, Baseline * ref) {
-    string line;
-    while (std::getline(std::cin, line)) {
-        auto body = json::parse(line);
+void decide(Engine & engine, server_decision_context & protocol, int capacity, Baseline * ref, bool serving) {
+    auto evaluate_request = [&](const json & body, size_t & input_tokens) {
         auto questions = protocol.parse_questions(body, false);
-        if (body.size() != 2) throw runtime_error("expected only state and questions (no media)");
+        if (body.size() != 2) throw std::invalid_argument("expected only state and questions (no media)");
         std::vector<raw_buffer> files;
         auto state = protocol.prepare_state(protocol.parse_state(body, files));
-        if (!files.empty()) throw runtime_error("decision media not supported");
+        if (!files.empty()) throw std::invalid_argument("decision media not supported");
         auto answers = json::object();
         for (const auto & q : questions)
             if (body.at("questions").at(q.id).contains("multiple"))
-                throw runtime_error("multiple choice selection not supported");
+                throw std::invalid_argument("multiple choice selection not supported");
         if constexpr (std::is_same_v<Engine, DecisionEncoder>) {
             if (size_t limit = protocol.set_size(questions)) {
                 for (size_t i = 0; i < questions.size(); i += limit) {
-                    if (questions.size() <= limit) decide_set(engine, ref, protocol, state, questions, capacity, answers);
+                    if (questions.size() <= limit)
+                        decide_set(engine, ref, protocol, state, questions, capacity, answers, input_tokens);
                     else decide_set(engine, ref, protocol, state,
                                     {questions.begin()+i, questions.begin()+std::min(i+limit, questions.size())},
-                                    capacity, answers);
+                                    capacity, answers, input_tokens);
                 }
-                std::cout << answers.dump() << std::endl;
-                continue;
+                return answers;
             }
         }
         for (const auto & q : questions) {
@@ -765,7 +796,9 @@ void decide(Engine & engine, server_decision_context & protocol, int capacity, B
                 server_task task;
                 protocol.fill_task(state, questions, q, v, {}, nullptr, {}, task);
                 const auto & ids = task.tokens.get_tokens();
-                if (ids.empty() || ids.size() > size_t(capacity)) throw runtime_error("decision prompt outside context");
+                if (ids.empty() || ids.size() > size_t(capacity))
+                    throw std::invalid_argument("decision prompt outside context");
+                input_tokens += ids.size();
                 const auto & head = task.decision;
                 auto evaluate = [&](auto & executor) -> Output {
                     if constexpr (std::is_same_v<Engine, DecisionEncoder>) return executor.score(ids, head.column);
@@ -800,7 +833,99 @@ void decide(Engine & engine, server_decision_context & protocol, int capacity, B
             }
             answers[q.id] = protocol.format_answer(q, scores);
         }
-        std::cout << answers.dump() << std::endl;
+        return answers;
+    };
+    if (serving) std::cout << "{\"ready\":true,\"decision\":true}" << std::endl;
+    string line;
+    while (std::getline(std::cin, line)) {
+        try {
+            size_t input_tokens = 0;
+            auto answers = evaluate_request(json::parse(line), input_tokens);
+            if (serving) {
+                json usage{{"input_tokens", input_tokens}, {"output_tokens", 0}};
+                answers = json{{"answers", answers}, {"usage", usage}};
+            }
+            std::cout << answers.dump() << std::endl;
+        } catch (const std::invalid_argument & e) {
+            if (!serving) throw;
+            std::cout << json{{"error", e.what()}}.dump() << std::endl;
+        } catch (const common_json_error &) {
+            if (!serving) throw;
+            std::cout << "{\"error\":\"invalid decision request\"}" << std::endl;
+        }
+    }
+}
+
+// The local HTTP process validates the wire format and stages inline images.
+// Only model weights and the projector persist. A request owns its complete history.
+void worker(Decoder & engine, const llama_model * model, const char * projector, int capacity) {
+    const auto vocab = llama_model_get_vocab(model);
+    std::unique_ptr<VisionSession> vision;
+    if (projector) vision = std::make_unique<VisionSession>(model, projector);
+    const auto format = projector ? std::string_view{} : chat_format(model);
+    const string suffix = projector ? "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+                                    : assistant_suffix(format);
+    const auto prefix = projector ? Tokens{} :
+        chat_prefix(vocab, format, tokenize(vocab, "<|im_start|>user\n", true).front());
+    auto respond = [&](const json & request) {
+        const int limit = request.at("max_tokens").get<int>();
+        const auto & messages = request.at("messages");
+        if (!messages.is_array() || !messages.size() || limit <= 0)
+            throw std::invalid_argument("invalid messages or reply limit");
+        std::vector<VisionPart> parts;
+        bool has_image = false;
+        for (const auto & message : messages) {
+            const auto role = message.at("role").get<string>();
+            if (role != "system" && role != "user" && role != "assistant")
+                throw std::invalid_argument("invalid role");
+            string start = parts.empty() ? "" : "<|im_end|>\n";
+            parts.push_back({start + "<|im_start|>" + role + "\n", {}, true});
+            for (const auto & item : message.at("content")) {
+                if (item.contains("image")) {
+                    if (!vision) throw std::invalid_argument("model has no image projector");
+                    parts.push_back({{}, item.at("image").get<string>(), false});
+                    has_image = true;
+                } else parts.push_back({item.at("text").get<string>(), {}, false});
+            }
+        }
+        parts.push_back({suffix, {}, true});
+        std::unique_ptr<Sampler> grammar;
+        if (request.contains("schema")) {
+            grammar = std::make_unique<Sampler>(vocab, request.at("schema"));
+        }
+        engine.reset();
+        Output out;
+        if (has_image) out = vision->prompt(engine, parts, capacity);
+        else {
+            Tokens ids;
+            if (messages[0].at("role").get<string>() != "system") ids = prefix;
+            for (const auto & part : parts) {
+                auto tokens = tokenize(vocab, part.text, part.special);
+                if (ids.size() + tokens.size() >= size_t(capacity))
+                    throw std::invalid_argument("prompt exceeds context");
+                ids.insert(ids.end(), tokens.begin(), tokens.end());
+            }
+            out = engine.append(ids);
+        }
+        const int used = engine.position();
+        const auto first = grammar ? grammar->select(out) : greedy(out);
+        string answer;
+        ReplyText text;
+        text.buffer = &answer;
+        const auto reply = generate(engine, vocab, first, capacity, limit, text, nullptr, grammar.get());
+        return json{{"content", answer}, {"prompt_tokens", used}, {"completion_tokens", reply.generated},
+                    {"finish_reason", std::string_view(reply.stop) == "eog" ? "stop" : "length"}};
+    };
+    std::cout << "{\"ready\":true}" << std::endl;
+    string line;
+    while (std::getline(std::cin, line)) {
+        try {
+            std::cout << respond(json::parse(line)).dump() << std::endl;
+        } catch (const common_json_error &) {
+            std::cout << "{\"error\":\"invalid request\"}" << std::endl;
+        } catch (const std::invalid_argument & e) {
+            std::cout << json{{"error", e.what()}}.dump() << std::endl;
+        }
     }
 }
 
@@ -808,7 +933,9 @@ void run(int argc, char ** argv) {
     if (argc < 3) throw runtime_error("expected MODE MODEL");
     string mode = argv[1];
     const bool vision = mode == "vision" || mode == "check-vision";
-    int first = vision ? 6 : 3;
+    const bool serving = mode == "worker" || mode == "worker-vision";
+    const bool multimodal = mode == "worker-vision";
+    int first = vision ? 6 : multimodal ? 4 : 3;
     if (argc < first || argc > first + 2)
         throw runtime_error(vision ? "expected MODEL PROJECTOR IMAGE QUESTION [context] [max_reply]" :
                                      "expected MODEL [context] [max_reply]");
@@ -821,7 +948,8 @@ void run(int argc, char ** argv) {
     const int capacity = argc > first ? number(argv[first]) : 4096;
     const int limit = argc > first + 1 ? number(argv[first + 1]) : 2048;
     const bool interactive = mode == "chat" || mode == "chat-sample";
-    const bool decision = mode == "decide" || mode == "check-decision";
+    const bool decision_worker = mode == "worker-decision";
+    const bool decision = decision_worker || mode == "decide" || mode == "check-decision";
 #ifdef K3_SCREENED
     if (mode == "plan") {
         if (argc > first + 1) throw runtime_error("expected MODEL [context]");
@@ -839,7 +967,7 @@ void run(int argc, char ** argv) {
         benchmark_prompts(ref, llama_model_get_vocab(ref.model.get()), mode == "reference-greedy");
         return;
     }
-    auto tokenizer = load(argv[2], vision ? Load::Metadata : Load::Vocab, backend);
+    auto tokenizer = load(argv[2], (vision || multimodal) ? Load::Metadata : Load::Vocab, backend);
     auto vocab = llama_model_get_vocab(tokenizer.get());
     server_decision_context protocol;
     if (decision) {
@@ -851,19 +979,21 @@ void run(int argc, char ** argv) {
             fprintf(stderr, "encoder load=%.3fs\n", elapsed(start));
             std::unique_ptr<EncoderReference> ref;
             if (mode == "check-decision") ref = std::make_unique<EncoderReference>(argv[2], capacity, packed);
-            decide(encoder, protocol, capacity, ref.get());
+            decide(encoder, protocol, capacity, ref.get(), decision_worker);
             return;
         }
         if (protocol.type != COMMON_DECISION_TYPE_LFM2_D1 && protocol.type != COMMON_DECISION_TYPE_LEV)
             throw runtime_error("decide requires an LFM2/LFM3 d1 or Lev decision GGUF");
     }
-    const bool generation = mode == "chat" || vision || mode == "check" || mode == "replay" || mode == "bench-greedy";
+    const bool generation = serving || mode == "chat" || vision || mode == "check" || mode == "replay" || mode == "bench-greedy";
     Decoder engine(argv[2], capacity, llama_vocab_n_tokens(vocab), backend, generation ? limit : 0, mode == "chat");
     fprintf(stderr, "executor load=%.3fs\n", elapsed(start));
-    if (decision) {
+    if (serving) {
+        worker(engine, tokenizer.get(), multimodal ? argv[3] : nullptr, capacity);
+    } else if (decision) {
         std::unique_ptr<Reference> ref;
         if (mode == "check-decision") ref = std::make_unique<Reference>(argv[2], capacity, backend);
-        decide(engine, protocol, capacity, ref.get());
+        decide(engine, protocol, capacity, ref.get(), decision_worker);
     } else if (vision) {
         std::unique_ptr<Reference> ref;
         if (mode == "check-vision") ref = std::make_unique<Reference>(argv[2], capacity, backend);

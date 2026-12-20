@@ -6,7 +6,7 @@ Submit original contributions under [MITNC-1.0](LICENSE). Keep all notices for t
 
 ## Portable checks
 
-Install Bash, ShellCheck, GNU coreutils, Python 3.10 or later and a C++20 compiler. Run `bash tests/check.sh` from the project root. This checks archive and benchmark input hashes, shell scripts, local links and KV layout boundaries. Run these checks locally before you submit a change.
+Install Make, Bash, ShellCheck, GNU coreutils, uv, Python 3.10 or later and a C++20 compiler. Run `make test` from the project root. This checks archive and benchmark input hashes, shell scripts, local links, KV layout boundaries and the HTTP API. Run these checks locally before you submit a change.
 
 ## Manual release checks on K3
 

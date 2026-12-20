@@ -75,7 +75,7 @@ curl -fLSs https://www.gutenberg.org/cache/epub/1342/pg1342.txt -o "$d/book" &&
 printf '%s  %s\n' 3f6bb9d6f78e0293b56acd4714dd68cb7d6d1d293402031ce9d5a216bcaf9d75 "$d/book" | sha256sum -c - &&
 "${CXX:-g++}" -std=c++20 -O2 -I"$sdk/include" benchmarks/scripts/count.cpp -L"$sdk/lib" \
     -Wl,-rpath-link,"$sdk/lib:$sp/lib" -lllama -o "$d/count" &&
-python3 benchmarks/scripts/context.py prepare "$d" \
+uv run --offline --no-project python benchmarks/scripts/context.py prepare "$d" \
     models/Qwen3.5-2B-UD-Q4_K_XL.gguf models/MiniCPM5-15B-A2.5B-Q4_K_M.gguf
 ```
 
@@ -92,7 +92,7 @@ For the isolated series, use a physical-address floor validated for your board. 
     for size in 32768 65536; do
         for model in qwen2 cpm15; do
             for mode in fp16 compact; do
-                python3 benchmarks/scripts/context.py run "$d" "$model" "$mode" "$size"
+                uv run --offline --no-project python benchmarks/scripts/context.py run "$d" "$model" "$mode" "$size"
                 taskset -c 0-7 build/a100 preflight >"$d/$model.$mode.$size.post" 2>&1
             done
         done

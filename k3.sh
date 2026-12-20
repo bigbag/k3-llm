@@ -17,6 +17,7 @@ Usage: ./k3.sh build | build-x100 | build-screened | memcheck [line|x100|a100|mi
        ./k3.sh plan [all|MODEL] [context]  # screened estimate; defaults to 4096
        ./k3.sh compare MODEL [context]   # llama.cpp vs k3-llm: speed, peak RSS, logits
        ./k3.sh {chat|chat-sample} MODEL [context] [max_reply]
+       ./k3.sh server MODEL [--host 127.0.0.1] [--port 8080] [--alias NAME] [--ctx-size 4096]
        ./k3.sh {decide|check-decision} MODEL [context] < requests.jsonl
        ./k3.sh {bench|replay|profile|depth|reference|check|check-cpu} MODEL [context]
        ./k3.sh {bench-greedy|reference-greedy} MODEL [context]
@@ -270,6 +271,10 @@ done
 
 case ${1:-} in
     help|-h|--help) usage ;;
+    server)
+        shift
+        exec uv run --offline --no-project python "$root/scripts/server.py" "$@"
+        ;;
     models|verify)
         (( $# <= 2 )) || { usage >&2; exit 2; }
         catalog "$1" "${2:-all}"
@@ -414,8 +419,16 @@ case ${1:-} in
             "${cxx[@]}" -fopenmp -fno-tree-vectorize "$root/tools/memory.cpp" -o "$x/memory"
         fi
         ;;
-    plan|chat|chat-sample|decide|check-decision|bench|bench-greedy|replay|profile|depth|reference|reference-greedy|check|check-cpu|vision|check-vision|test-q6|test-q41)
+    plan|chat|chat-sample|decide|check-decision|bench|bench-greedy|replay|profile|depth|reference|reference-greedy|check|check-cpu|vision|check-vision|test-q6|test-q41|worker)
         unset K3_SCREEN_PROJECTOR
+        if [[ $1 == worker ]]; then
+            [[ $# == 3 && $2 =~ ^[a-z0-9]+$ && -v filename[$2] && $2 != *projector ]] ||
+                { echo 'Expected worker MODEL_ID CONTEXT' >&2; exit 2; }
+            case $2 in
+                omni|omni2|d1|d12|lev) set -- worker-decision "$2" "$3" ;;
+                *) if [[ -v projector[$2] ]]; then set -- worker-vision "$2" "$3"; fi ;;
+            esac
+        fi
         if [[ $1 == test-q* ]]; then
             (( $# == 1 )) || { usage >&2; exit 2; }
             [[ ${K3_WORKERS:-8} == 8 ]] || { echo "$1 requires K3_WORKERS=8" >&2; exit 2; }
@@ -437,7 +450,7 @@ case ${1:-} in
         export LD_LIBRARY_PATH=$llama/lib:$spine/lib OMP_NUM_THREADS=8
         case $1 in
             check-cpu) export K3_WORKERS=x100 ;;
-            chat|chat-sample|decide|vision) select_workers auto ;;
+            chat|chat-sample|decide|vision|worker|worker-vision|worker-decision) select_workers auto ;;
             *) select_workers 8 ;;
         esac
         exe=$build/k3-llm

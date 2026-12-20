@@ -4,6 +4,14 @@ Run GGUF models locally on the **SpacemiT K3** RISC-V processor. k3-llm builds i
 
 **Experimental v0.1.0** · [Get started](docs/getting-started.md) · [Models](docs/models.md) · [Benchmarks](benchmarks/README.md) · [Limitations](docs/limitations.md)
 
+## Build and test
+
+Run `make` for help. The Makefile calls `k3.sh` for native builds. Use `make build` on K3. Install `uv` and Python 3.10 or later for Python commands. These commands use the standard library and run offline.
+
+- `make test`: run [portable checks](CONTRIBUTING.md) and HTTP tests. No board or model is necessary.
+- `make test-k3`: after the build, install `qwen2`, `mini` and `omni` with `./k3.sh models MODEL`. Run this target on K3 to test chat, clock images, JSON output and System One decisions. It does not open a port.
+- [Server mode](docs/server.md): use `./k3.sh server mini` for image questions or `./k3.sh server omni` for decisions. Use the current source build, not the v0.1.0 binaries.
+
 ## Performance on K3
 
 The largest gain was in prompt processing. On LFM2 8B MoE, k3-llm read a short prompt 3.10 times as fast as llama.cpp SPACEMIT0. The gain in decode was 7%.

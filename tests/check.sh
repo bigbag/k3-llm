@@ -5,8 +5,8 @@ sha256sum -c vendor/SHA256SUMS benchmarks/inputs.sha256
 scripts=(k3.sh scripts/*.sh benchmarks/scripts/*.sh examples/*.sh tests/*.sh)
 for script in "${scripts[@]}"; do bash -n "$script"; done
 shellcheck -s bash -S error "${scripts[@]}"
-python3 -m py_compile benchmarks/scripts/*.py
-python3 tests/links.py
+uv run --offline --no-project python -m py_compile benchmarks/scripts/*.py scripts/*.py tests/*.py
+uv run --offline --no-project python tests/links.py
 ./k3.sh help >/dev/null
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

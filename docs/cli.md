@@ -2,6 +2,10 @@
 
 Run `./k3.sh help` for the full command list. The examples below use the repository root. A model argument is a [catalog ID](models.md) or a compatible GGUF path. Quote paths that contain spaces. Context and reply limits are in tokens. Unless a command specifies otherwise, the defaults are `4096` for context and `2048` for the maximum reply.
 
+## HTTP server
+
+Run `./k3.sh server MODEL` with a catalog ID. Use [server mode](server.md) for chat, image input and the separate System One decision API. The server requires uv and a local Python interpreter.
+
 ## Chat
 
 ```text

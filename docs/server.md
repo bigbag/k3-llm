@@ -1,0 +1,108 @@
+# Local HTTP server
+
+Run one model per server process. Prepare the model and, for a vision model, its matching projector. See [Models](models.md). The server needs `uv` and Python 3. It uses only the Python standard library.
+
+```bash
+./k3.sh server mini --host 127.0.0.1 --port 8091 --alias minicpm-v-4.7-1b-q4 --ctx-size 4096
+```
+
+The defaults are host `127.0.0.1`, port `8080`, alias `MODEL` and context size `4096`. The context range is 512 to 262144 tokens. The model and available memory can impose lower limits. For IPv6, use `--host ::1`. The equivalent direct command is:
+
+```bash
+uv run --offline --no-project python scripts/server.py mini --port 8091 --alias minicpm-v-4.7-1b-q4
+```
+
+The server binds only to loopback. It does not provide authentication or TLS. Do not expose it through a proxy or a port forward. It starts to listen after the worker initializes. It keeps one worker and runs one inference request at a time. SIGINT and SIGTERM stop the server and its worker. If the worker fails, the server exits with a nonzero status. A request that detects the worker failure gets HTTP 503 if the connection is still open.
+
+## Endpoints
+
+| Method and path | Result |
+|---|---|
+| `GET /health` | `{"status":"ok"}` while the worker is ready. |
+| `GET /v1/models` | An OpenAI-style list with the served alias. |
+| `POST /v1/chat/completions` | One text or vision completion. Not available for decision models. |
+| `POST /v1/systemone` | Decision answers. Available only for decision models. |
+
+Send POST bodies as UTF-8 JSON with `Content-Type: application/json` and `Content-Length`. The server does not accept chunked or compressed bodies. The body limit is 16 MiB. Send `model` only if it matches the served alias. Errors use a JSON `error` object with a `message`, a `type` and a `code`.
+
+## Chat and vision
+
+This text request works with a compatible chat model:
+
+```bash
+curl http://127.0.0.1:8091/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  --data '{"messages":[{"role":"user","content":"What is 6 times 7?"}],"temperature":0,"max_tokens":16}'
+```
+
+Use the roles `system`, `user` and `assistant`. The final message must have the `user` role. The limit is 128 messages and 256 content parts. Content can be a string or an ordered list of parts. Use `{"type":"text","text":"Question"}` for text. For an image, use `{"type":"image_url","image_url":{"url":"data:image/png;base64,..."}}`. Replace `...` with standard base64 without line breaks. Use `data:image/jpeg;base64,` for JPEG. The server does not fetch URLs or open paths from requests. It accepts up to 8 images with up to 8 MiB per decoded image. A side can contain at most 8192 pixels. All images in one request can contain at most 16,777,216 pixels in total. If you set `image_url.detail`, use `auto`.
+
+Send `max_tokens` or `max_completion_tokens`, not both. The default is 128. The reply limit must be positive and no larger than the context size. The context must also contain the input, including any image positions. The response contains one assistant choice and token usage. The finish reason is `stop` at the end of the answer, or `length` if the reply or context limit is reached.
+
+Use `temperature: 0`, `stream: false` and `n: 1`, or omit these fields. The server accepts a boolean `cache_prompt` as advice. It does not reuse prompt state between requests. It rejects sampling controls, streaming, tools and other unsupported fields.
+
+Cortex can request a strict `json_schema` response format. This example constrains the reply to an object with one required string field:
+
+```json
+{
+  "type": "json_schema",
+  "json_schema": {
+    "name": "inventory",
+    "strict": true,
+    "schema": {
+      "type": "object",
+      "properties": {"object": {"type": "string", "maxLength": 40}},
+      "required": ["object"],
+      "additionalProperties": false
+    }
+  }
+}
+```
+
+Set this object as `response_format` in the completion request. For a scene description, use `scene` instead of `object` as the property name and set `maxLength` to 96. The server accepts only these two schemas. It does not resolve schema references. A response with `finish_reason: "length"` can contain incomplete JSON.
+
+## Decisions
+
+Use `/v1/systemone` with `omni`, `omni2`, `d1`, `d12` or `lev`. Do not use a chat completion for these models.
+
+```bash
+./k3.sh server omni
+```
+
+In another terminal, send the first decision [benchmark input](../benchmarks/inputs/inputs.jsonl):
+
+```bash
+head -n 1 benchmarks/inputs/inputs.jsonl | curl http://127.0.0.1:8080/v1/systemone \
+  -H 'Content-Type: application/json' --data-binary @-
+```
+
+A decision request contains `state`, `questions` and an optional matching `model`. The state can be a string, object or array. Media fields and media parts in chat state are not supported. The native worker validates the questions. The server returns `answers` and `usage` directly. Usage has `input_tokens` and `output_tokens`; `output_tokens` is always 0 for decisions.
+
+## Offline checks
+
+From the repository root, run the transport tests without a model or a listening socket:
+
+```bash
+uv run --offline --no-project python -m unittest discover -s tests -p test_server.py
+```
+
+To check a prepared model without a listening socket, call `ChatAPI.handle` directly. It accepts a method, path and optional body bytes. It returns the HTTP status and a JSON-compatible object.
+
+```bash
+uv run --offline --no-project python - <<'PY'
+import json
+from scripts.server import ChatAPI, Worker
+
+worker = Worker(["./k3.sh", "worker", "smol135", "4096"])
+try:
+    worker.start()
+    api = ChatAPI("smol135", 4096, worker)
+    body = {"messages": [{"role": "user", "content": "Reply with OK."}], "max_tokens": 16}
+    status, response = api.handle("POST", "/v1/chat/completions", json.dumps(body).encode())
+    print(status, json.dumps(response))
+finally:
+    worker.close()
+PY
+```
+
+For a decision model, change the worker model and alias, use `/v1/systemone`, and send a decision request body.
