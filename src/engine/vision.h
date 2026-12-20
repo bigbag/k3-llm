@@ -6,6 +6,7 @@ struct VisionPart {
     std::string text;
     std::string image;
     bool special = false;
+    bool cache_image = false;
 };
 
 class VisionSession {

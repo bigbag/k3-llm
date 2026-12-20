@@ -1,4 +1,14 @@
-# k3-llm v0.1 plan for SpacemiT K3 with 32 GiB
+# k3-llm plan for SpacemiT K3 with 32 GiB
+
+## v1.1 — persistent inference
+
+**Status: Step 3 complete. The v1.1 optimization cycle is closed.** See the [measurements and limits](benchmarks/results/v1.1/README.md). The server baseline is `93d4d10`. The version number identifies this work cycle, not a published release. The tests used one model at a time on eight A100 cores. They did not start services.
+
+- [x] 1. Measure the full local request path without a listening socket. Use the same prompts, model, projector and 4096-slot context. Warm up first. Record three trials per case. Compare repeated image pairs, new images and strict JSON. Exclude startup.
+- [x] 2. Test two changes. Reuse exact image embeddings across adjacent requests with bounded memory. Test the greedy winner against the JSON grammar before filtering the full vocabulary. Fall back to the exact full search on rejection.
+- [x] 3. Keep each change only if median target latency falls by at least 5% beyond the run ranges. Require identical answers, token counts and stop reasons. Reject a regression above 3% outside run variation on new images. Stop on memory errors. Run portable checks, K3 chat, decision and vision flows and the vision reference. Publish raw timings, decisions and limits. Stop the cycle.
+
+## v0.1
 
 **Status: Step 5 complete. The v0.1 optimization cycle is closed.** See the [test report](#step-5-test-report). The goal is a reproducible local engine. Compare each supported model class with llama.cpp. Report limits as well as gains. These tests do not establish the maximum performance of K3. Do not change Cortex or its services.
 

@@ -6,6 +6,7 @@ import binascii
 import ipaddress
 import json
 import logging
+import math
 import os
 import re
 import select
@@ -69,16 +70,25 @@ def invalid_constant(_value):
     raise ValueError("Invalid JSON number")
 
 
+def finite_float(value):
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("JSON number exceeds range")
+    return number
+
+
 def load_json(data):
-    return json.loads(data, object_pairs_hook=unique_object, parse_constant=invalid_constant)
+    return json.loads(data, object_pairs_hook=unique_object, parse_constant=invalid_constant,
+                      parse_float=finite_float)
 
 
 def check_keys(value, allowed, label):
     if not isinstance(value, dict):
         raise APIError(f"{label} must be an object.")
-    unknown = value.keys() - allowed
-    if unknown:
-        raise APIError(f"Unsupported {label} field: {min(unknown)!r}.")
+    for key in value:
+        if key not in allowed:
+            shown = repr(key[:80]) + ("..." if len(key) > 80 else "")
+            raise APIError(f"Unsupported {label} field: {shown}.")
 
 
 def cortex_schema(response_format):
@@ -317,9 +327,9 @@ class Worker:
             ready = self._read()
         except (OSError, ValueError, RecursionError):
             raise WorkerUnavailable("Invalid model worker startup response.") from None
-        if not isinstance(ready, dict) or ready.keys() not in ({"ready"}, {"ready", "decision"}) \
-                or ready["ready"] is not True or ready.get("decision", True) is not True \
-                or self._process.poll() is not None:
+        if (not isinstance(ready, dict) or ready.keys() not in ({"ready"}, {"ready", "decision"})
+                or ready["ready"] is not True or ready.get("decision", True) is not True
+                or self._process.poll() is not None):
             raise WorkerUnavailable("Model worker did not become ready.")
         self.decision = "decision" in ready
         self._ready = True
@@ -457,8 +467,6 @@ class ChatAPI:
         if not self.worker.available:
             raise WorkerUnavailable()
         reply = self.worker.complete(request)
-        if not valid_worker_reply(reply, self.worker.decision):
-            raise WorkerUnavailable("Invalid model worker reply.")
         if "error" in reply:
             message = reply["error"]
             if directory is not None:
@@ -492,6 +500,8 @@ class ChatAPI:
                     path = Path(directory, f"{index}{suffix}")
                     path.write_bytes(data)
                     image["image"] = str(path)
+                if images and payload.get("cache_prompt"):
+                    request["cache_images"] = True
                 reply = self._worker_reply(request, directory)
         except OSError:
             LOG.exception("Cannot use temporary image files.")
@@ -528,7 +538,8 @@ class RequestHandler(BaseHTTPRequestHandler):
     timeout = 15
 
     def log_message(self, format, *args):
-        LOG.info(format, *args)
+        if LOG.isEnabledFor(logging.DEBUG):
+            LOG.debug("%r", format % args)
 
     def _send(self, status, payload):
         data = json.dumps(payload, separators=(",", ":")).encode()

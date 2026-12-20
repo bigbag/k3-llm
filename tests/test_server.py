@@ -235,6 +235,11 @@ class CompletionTests(unittest.TestCase):
                 status, payload = self.post(request, DECISION)
                 self.assertEqual(status, 400)
                 self.assertEqual(payload["error"]["message"], "Invalid question type.")
+        data = b'{"state":{"value":1e999},"questions":{}}'
+        status, result = self.api.handle("POST", DECISION, data)
+        self.assertEqual(status, 400)
+        self.assertIn("JSON", result["error"]["message"])
+        self.assertEqual(self.worker.requests[-1], request)
 
     def test_structured_state_passes_text_but_not_embedded_media(self):
         self.worker.decision = True

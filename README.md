@@ -14,6 +14,8 @@ Run `make` for help. The Makefile calls `k3.sh` for native builds. Use `make bui
 
 ## Performance on K3
 
+On the [v1.1 server workload](benchmarks/results/v1.1/README.md), the median request time fell from 2.23 to 1.36 seconds for adjacent image pairs and from 6.30 to 2.14 seconds for a strict JSON scene description. This compares two k3-llm builds, not the SDK. Image order in model answers was unreliable.
+
 The largest gain was in prompt processing. On LFM2 8B MoE, k3-llm read a short prompt 3.10 times as fast as llama.cpp SPACEMIT0. The gain in decode was 7%.
 
 | Model | Prompt: SDK | Prompt: k3-llm | Decode: SDK | Decode: k3-llm |

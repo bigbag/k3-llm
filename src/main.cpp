@@ -195,7 +195,14 @@ public:
         if (logits.size() != candidates.size()) throw runtime_error("invalid sampling logits");
         size_t count;
         if (constrained) {
-            // Grammar can reject all top-k tokens. Never prune before masking.
+            // An allowed global maximum is also the constrained maximum.
+            // apply does not advance the grammar. Only accept commits a token.
+            const auto best = greedy(logits);
+            llama_token_data candidate{best, logits[best], 0};
+            llama_token_data_array probe{&candidate, 1, -1, false};
+            llama_sampler_apply(chain.get(), &probe);
+            if (std::isfinite(candidate.logit)) return best;
+            // The grammar can reject every top-k token. Search the whole vocabulary.
             count = logits.size();
             for (size_t i = 0; i < count; ++i) candidates[i] = {llama_token(i), logits[i], 0};
         } else count = sampling::filter(logits, candidates.data());
@@ -874,6 +881,7 @@ void worker(Decoder & engine, const llama_model * model, const char * projector,
             throw std::invalid_argument("invalid messages or reply limit");
         std::vector<VisionPart> parts;
         bool has_image = false;
+        const bool cache_images = request.contains("cache_images") && request.at("cache_images").get<bool>();
         for (const auto & message : messages) {
             const auto role = message.at("role").get<string>();
             if (role != "system" && role != "user" && role != "assistant")
@@ -883,7 +891,7 @@ void worker(Decoder & engine, const llama_model * model, const char * projector,
             for (const auto & item : message.at("content")) {
                 if (item.contains("image")) {
                     if (!vision) throw std::invalid_argument("model has no image projector");
-                    parts.push_back({{}, item.at("image").get<string>(), false});
+                    parts.push_back({{}, item.at("image").get<string>(), false, cache_images});
                     has_image = true;
                 } else parts.push_back({item.at("text").get<string>(), {}, false});
             }

@@ -46,10 +46,11 @@ class Flows(unittest.TestCase):
         data = base64.b64encode((INPUTS / 'clk1902.png').read_bytes()).decode()
         image = {'type': 'image_url', 'image_url': {'url': 'data:image/png;base64,' + data}}
         prompt = {'type': 'text', 'text': 'Read the clock. Reply only with the displayed time in HH:MM format.'}
-        single = self.chat([image, prompt])
+        single = self.chat([image, prompt], cache_prompt=True)
         self.assertEqual(single['message']['content'].strip(), '19:02')
-        pair = self.chat([image, image, prompt])
+        pair = self.chat([image, image, prompt], cache_prompt=True)
         self.assertIn('19:02', pair['message']['content'])
+        self.assertEqual(pair, self.chat([image, image, prompt], cache_prompt=False))
         schema = {'type': 'object', 'properties': {'object': {'type': 'string', 'maxLength': 40}},
                   'required': ['object'], 'additionalProperties': False}
         fmt = {'type': 'json_schema', 'json_schema': {'name': 'inventory', 'strict': True, 'schema': schema}}

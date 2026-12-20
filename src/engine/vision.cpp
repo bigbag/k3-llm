@@ -3,6 +3,7 @@
 #include <ggml-backend.h>
 #include <mtmd-graph.h>
 #include <mtmd-helper.h>
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <omp.h>
@@ -45,6 +46,8 @@ mtmd::input_chunks_ptr tokenize(mtmd_context * ctx, std::span<const VisionPart> 
             mtmd_helper::video_ptr video(media.video_ctx);
             mtmd::bitmap_ptr bitmap(media.bitmap);
             if (!bitmap || video || mtmd_bitmap_is_audio(bitmap.get())) throw std::invalid_argument("expected an image file");
+            // MTMD computes the SHA-256 ID from the file bytes, not its path.
+            if (!part.cache_image) mtmd_bitmap_set_id(bitmap.get(), nullptr);
             input.bitmap = std::move(bitmap);
             input.part = {nullptr, input.bitmap.get()};
         }
@@ -60,6 +63,37 @@ mtmd::input_chunks_ptr tokenize(mtmd_context * ctx, std::span<const VisionPart> 
 struct VisionSession::Impl {
     mtmd::context_ptr ctx;
     size_t width;
+    // Per-projector LRU. Retain at most two 1 MiB canvases, never decoder state.
+    struct Canvas {
+        std::string id;
+        std::vector<float> rows;
+    } recent, older;
+
+    float * encode(const mtmd_input_chunk * chunk, bool single_canvas) {
+        const size_t n = mtmd_input_chunk_get_n_tokens(chunk);
+        const size_t elements = n * width;
+        const char * id = mtmd_input_chunk_get_id(chunk);
+        const bool cache = single_canvas && id && *id && elements <= (1u << 20) / sizeof(float);
+        if (cache) {
+            if (older.id == id) std::swap(recent, older);
+            if (recent.id == id && recent.rows.size() == elements) {
+                fprintf(stderr, "image rows=%zu cache=hit\n", n);
+                return recent.rows.data();
+            }
+        }
+        const auto start = Clock::now();
+        if (mtmd_encode_chunk(ctx.get(), chunk)) throw std::runtime_error("image encoder failed");
+        auto data = mtmd_get_output_embd(ctx.get());
+        if (!data) throw std::runtime_error("missing image embeddings");
+        fprintf(stderr, "image rows=%zu positions=%d encode=%.3fs\n", n, mtmd_input_chunk_get_n_pos(chunk),
+                std::chrono::duration<double>(Clock::now() - start).count());
+        if (cache) {
+            std::swap(recent, older);
+            recent.id = id;
+            recent.rows.assign(data, data + elements);
+        }
+        return data;
+    }
 
     Impl(const llama_model * model, const char * projector) {
         if (!model || !projector || !*projector) throw std::invalid_argument("expected a vision model and projector");
@@ -96,6 +130,11 @@ std::span<const float> VisionSession::prompt(Decoder & engine, std::span<const V
         mtmd_input_chunk_get_type(mtmd_input_chunks_get(chunks.get(), count - 1)) != MTMD_INPUT_CHUNK_TYPE_TEXT)
         throw std::invalid_argument("expected text at the start and end of the vision prompt");
 
+    // Tiled projectors can give multiple chunks the same bitmap ID.
+    size_t images = std::count_if(parts.begin(), parts.end(), [](const auto & p) { return !p.image.empty(); });
+    size_t canvases = 0;
+    for (size_t i = 0; i < count; ++i)
+        canvases += mtmd_input_chunk_get_type(mtmd_input_chunks_get(chunks.get(), i)) == MTMD_INPUT_CHUNK_TYPE_IMAGE;
     llama_pos pos = 0;
     std::span<const float> output;
     for (size_t i = 0; i < count; ++i) {
@@ -110,13 +149,8 @@ std::span<const float> VisionSession::prompt(Decoder & engine, std::span<const V
         } else {
             auto image = mtmd_input_chunk_get_tokens_image(chunk);
             if (!image) throw std::runtime_error("expected image tokens");
-            const auto start = Clock::now();
-            if (mtmd_encode_chunk(ctx, chunk)) throw std::runtime_error("image encoder failed");
             const size_t n = mtmd_input_chunk_get_n_tokens(chunk);
-            auto data = mtmd_get_output_embd(ctx);
-            if (!data) throw std::runtime_error("missing image embeddings");
-            fprintf(stderr, "image rows=%zu positions=%d encode=%.3fs\n", n, mtmd_input_chunk_get_n_pos(chunk),
-                    std::chrono::duration<double>(Clock::now() - start).count());
+            auto data = impl->encode(chunk, images == canvases && !reference);
             // Both decoders must read these rows before the next encode replaces them.
             engine.append_image(image, {data, n * impl->width});
             if (reference && mtmd_helper_decode_image_chunk(ctx, reference, chunk, data, pos, 0, 128,

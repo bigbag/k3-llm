@@ -19,7 +19,6 @@ Use the default SDK and model directories. `K3_SDK` selects an external SDK if i
 ```bash
 unset K3_SDK K3_MODELS
 sha256sum -c vendor/SHA256SUMS &&
-sha256sum -c benchmarks/results/v0.1/freeze.sha256 &&
 sha256sum -c benchmarks/inputs.sha256 &&
 ./k3.sh build &&
 ./k3.sh build-screened
@@ -50,6 +49,8 @@ bash benchmarks/scripts/run.sh "$out" smol135 qwen2 lfm3 lfm8 cpm15 omni d12 min
 ```
 
 The driver uses the same GGUF files and workloads for both engines. It runs the independent SDK reference first and k3-llm in screened mode second. The reference does not use the screened pool. The script checks board memory before each model (`pre.MODEL`) and after the series (`post`). Keep all raw logs. Stop at a memory failure. Do not disable protection or repeat a failing run to obtain a pass. Discard the series if a check fails, a log reports read errors, or logits drift on replay.
+
+For the separate v1.1 server workload, use the [request benchmark](results/v1.1/README.md). It compares two k3-llm revisions. It is not a comparison with the SDK.
 
 ### Summarize the baseline logs
 
@@ -112,4 +113,4 @@ The 100% memory budget still keeps the 2 GiB system reserve. Stop at the first e
 | [Step 4 MiniCPM5 prefill experiments](results/v0.1/context.md#step-4--minicpm5-first-read-time) | The rejected kernels and experiment drivers are not included. The reported comparisons are historical only. |
 | [KV mode selection](results/v0.1/context.md#kv-mode-selection) | The CSV records answers and timings. The original documents, complete run logs, and INT4 experiment code are not included. Do not treat the CSV as a complete input set. |
 
-[Stage 1 source checksums](results/v0.1/source.sha256) and [build checksums](results/v0.1/build.sha256) retain the original paths and hashes. They record source from before the memory planner and the original archives, PNG, and binaries. They are historical manifests, not checks for this layout. The [model checksums](results/v0.1/models.sha256) still apply to the 11 GGUF files in the default `models/` directory. Use the [release source manifest](results/v0.1/freeze.sha256) and [benchmark input manifest](inputs.sha256) to verify the current checkout from the project root.
+[Stage 1 source checksums](results/v0.1/source.sha256) and [build checksums](results/v0.1/build.sha256) retain the original paths and hashes. They record source from before the memory planner and the original archives, PNG, and binaries. They are historical manifests, not checks for this layout. The [model checksums](results/v0.1/models.sha256) still apply to the 11 GGUF files in the default `models/` directory. Check the [release source manifest](results/v0.1/freeze.sha256) only at tag `v0.1.0`. The [original benchmark input manifest](inputs.sha256) does not cover the v1.1 server driver.

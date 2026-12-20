@@ -1,4 +1,8 @@
-# k3-llm v0.1 benchmarks — K3 with 32 GiB
+# k3-llm benchmarks — K3 with 32 GiB
+
+See [v1.1 persistent inference](results/v1.1/README.md) for adjacent image pairs and strict JSON output.
+
+## v0.1
 
 [Repeat the benchmarks](methodology.md) · [Correctness](results/v0.1/accuracy.md) · [Long context and prefill profile](results/v0.1/context.md) · [Plan and release checks](../PLAN.md)
 

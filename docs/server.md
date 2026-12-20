@@ -23,7 +23,7 @@ The server binds only to loopback. It does not provide authentication or TLS. Do
 | `POST /v1/chat/completions` | One text or vision completion. Not available for decision models. |
 | `POST /v1/systemone` | Decision answers. Available only for decision models. |
 
-Send POST bodies as UTF-8 JSON with `Content-Type: application/json` and `Content-Length`. The server does not accept chunked or compressed bodies. The body limit is 16 MiB. Send `model` only if it matches the served alias. Errors use a JSON `error` object with a `message`, a `type` and a `code`.
+Send POST bodies as UTF-8 JSON with `Content-Type: application/json` and `Content-Length`. The server does not accept chunked or compressed bodies. The body limit is 16 MiB. The server closes each connection after its response. It handles up to eight connections at a time and closes additional connections without a response. Send `model` only if it matches the served alias. Errors use a JSON `error` object with a `message`, a `type` and a `code`.
 
 ## Chat and vision
 
@@ -39,7 +39,9 @@ Use the roles `system`, `user` and `assistant`. The final message must have the 
 
 Send `max_tokens` or `max_completion_tokens`, not both. The default is 128. The reply limit must be positive and no larger than the context size. The context must also contain the input, including any image positions. The response contains one assistant choice and token usage. The finish reason is `stop` at the end of the answer, or `length` if the reply or context limit is reached.
 
-Use `temperature: 0`, `stream: false` and `n: 1`, or omit these fields. The server accepts a boolean `cache_prompt` as advice. It does not reuse prompt state between requests. It rejects sampling controls, streaming, tools and other unsupported fields.
+Use `temperature: 0`, `stream: false` and `n: 1`, or omit these fields. The server rejects sampling controls, streaming, tools and other unsupported fields.
+
+Set `cache_prompt: true` to reuse image embeddings in this worker. It keeps at most two embeddings of up to 1 MiB each. The key is the SHA-256 of the image file bytes. Images that produce multiple chunks bypass the cache. Omit the flag or set it to `false` to bypass lookup and insertion. This does not erase previous entries. Stop the worker to clear them. The server never reuses conversation state or answers.
 
 Cortex can request a strict `json_schema` response format. This example constrains the reply to an object with one required string field:
 
