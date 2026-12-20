@@ -1,0 +1,57 @@
+model,kv,capacity,turn,cached,input,generated,prefill_s,decode_s,stop,answer,expected,exact
+qwen2,fp16,32768,1,0,32176,6,103.554,0.412,eog,"violet, amber, silver",violet amber silver,True
+qwen2,fp16,32768,2,32182,27,2,0.521,0.134,eog,violet,violet,True
+qwen2,fp16,32768,3,32211,27,1,0.515,0.067,eog,amber,amber,True
+qwen2,fp16,32768,4,32239,27,1,0.524,0.078,eog,silver,silver,True
+qwen2,fp16,32768,5,32267,43,5,0.704,0.337,eog,"silver, green, violet",silver green violet,True
+qwen2,fp16,32768,6,32315,28,1,0.417,0.067,eog,green,green,True
+qwen2,fp16,32768,7,32344,28,1,0.41,0.069,eog,green,green,True
+qwen2,compact,32768,1,0,32176,6,101.985,0.378,eog,"violet, amber, silver",violet amber silver,True
+qwen2,compact,32768,2,32182,27,2,0.221,0.124,eog,violet,violet,True
+qwen2,compact,32768,3,32211,27,1,0.212,0.061,eog,amber,amber,True
+qwen2,compact,32768,4,32239,27,1,0.212,0.061,eog,silver,silver,True
+qwen2,compact,32768,5,32267,43,5,0.265,0.307,eog,"silver, green, violet",silver green violet,True
+qwen2,compact,32768,6,32315,28,1,0.214,0.062,eog,green,green,True
+qwen2,compact,32768,7,32344,28,1,0.205,0.061,eog,green,green,True
+cpm15,fp16,32768,1,0,31243,6,401.329,1.052,eog,"Birch, Cedar, Maple",violet amber silver,False
+cpm15,fp16,32768,2,31249,28,2,3.54,0.347,eog,Violet,violet,True
+cpm15,fp16,32768,3,31279,28,2,3.533,0.348,eog,Amber,amber,True
+cpm15,fp16,32768,4,31309,28,1,3.533,0.174,eog,Silver,silver,True
+cpm15,fp16,32768,5,31338,44,5,5.453,0.873,eog,"Silver, Green, Violet",silver green violet,True
+cpm15,fp16,32768,6,31387,29,1,3.922,0.174,eog,Green,green,True
+cpm15,fp16,32768,7,31417,29,1,3.906,0.175,eog,Green,green,True
+cpm15,compact,32768,1,0,31243,6,401.845,0.904,eog,"Birch, Cedar, Maple",violet amber silver,False
+cpm15,compact,32768,2,31249,28,2,0.906,0.299,eog,Violet,violet,True
+cpm15,compact,32768,3,31279,28,2,0.897,0.3,eog,Amber,amber,True
+cpm15,compact,32768,4,31309,28,1,0.897,0.15,eog,Silver,silver,True
+cpm15,compact,32768,5,31338,44,5,1.209,0.751,eog,"Silver, Green, Violet",silver green violet,True
+cpm15,compact,32768,6,31387,29,1,0.934,0.15,eog,Green,green,True
+cpm15,compact,32768,7,31417,29,1,0.923,0.15,eog,Green,green,True
+qwen2,fp16,65536,1,0,64970,6,241.642,0.506,eog,"violet, amber, silver",violet amber silver,True
+qwen2,fp16,65536,2,64976,27,2,0.908,0.166,eog,violet,violet,True
+qwen2,fp16,65536,3,65005,27,1,0.909,0.093,eog,amber,amber,True
+qwen2,fp16,65536,4,65033,27,1,0.894,0.083,eog,silver,silver,True
+qwen2,fp16,65536,5,65061,43,5,1.238,0.416,eog,"silver, green, violet",silver green violet,True
+qwen2,fp16,65536,6,65109,28,1,0.693,0.085,eog,green,green,True
+qwen2,fp16,65536,7,65138,28,1,0.681,0.083,eog,green,green,True
+qwen2,compact,65536,1,0,64970,6,241.066,0.44,eog,"violet, amber, silver",violet amber silver,True
+qwen2,compact,65536,2,64976,27,2,0.29,0.143,eog,violet,violet,True
+qwen2,compact,65536,3,65005,27,1,0.28,0.072,eog,amber,amber,True
+qwen2,compact,65536,4,65033,27,1,0.281,0.072,eog,silver,silver,True
+qwen2,compact,65536,5,65061,43,5,0.349,0.359,eog,"silver, green, violet",silver green violet,True
+qwen2,compact,65536,6,65109,28,1,0.283,0.072,eog,green,green,True
+qwen2,compact,65536,7,65138,28,1,0.274,0.073,eog,green,green,True
+cpm15,fp16,65536,1,0,63171,12,1246.874,3.434,eog,"Birch: violet, Cedar: amber, Maple: silver",violet amber silver,False
+cpm15,fp16,65536,2,63183,28,1,6.753,0.285,eog,violet,violet,True
+cpm15,fp16,65536,3,63212,28,1,6.755,0.294,eog,amber,amber,True
+cpm15,fp16,65536,4,63241,28,1,6.749,0.286,eog,silver,silver,True
+cpm15,fp16,65536,5,63270,44,12,10.503,3.432,eog,"Maple: silver, Cedar: green, Birch: violet",silver green violet,False
+cpm15,fp16,65536,6,63326,29,1,7.576,0.286,eog,green,green,True
+cpm15,fp16,65536,7,63356,29,1,7.522,0.286,eog,green,green,True
+cpm15,compact,65536,1,0,63171,12,1254.385,2.841,eog,"Birch: violet, Cedar: amber, Maple: silver",violet amber silver,False
+cpm15,compact,65536,2,63183,28,1,1.467,0.236,eog,violet,violet,True
+cpm15,compact,65536,3,63212,28,1,1.46,0.237,eog,amber,amber,True
+cpm15,compact,65536,4,63241,28,1,1.458,0.237,eog,silver,silver,True
+cpm15,compact,65536,5,63270,44,12,1.985,2.837,eog,"Maple: silver, Cedar: green, Birch: violet",silver green violet,False
+cpm15,compact,65536,6,63326,29,1,1.504,0.237,eog,green,green,True
+cpm15,compact,65536,7,63356,29,1,1.495,0.237,eog,green,green,True

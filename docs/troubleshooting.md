@@ -1,0 +1,22 @@
+# Troubleshooting
+
+Run commands from the project root as your regular user. Start with `./k3.sh help` for the exact command syntax.
+
+| Symptom | Action |
+|---|---|
+| Missing header, runtime library, or executable | Run `./k3.sh build` with the pinned archives and a GCC 15 toolchain with IME2 support on K3. For `plan` or screened inference, also run `./k3.sh build-screened`. Unless you intend to use a matching extracted SDK, unset `K3_SDK`. Do not mix private headers and libraries from different SDK versions. |
+| Archive or GGUF checksum failure | Stop. Restore the original archive and build again. For a catalog model, use `./k3.sh verify MODEL` to check the local file and `./k3.sh models MODEL` to obtain a missing file. The downloader does not overwrite a file with a wrong checksum. Move the invalid file out of the model directory before downloading again. For vision, use the projector that matches the model. |
+| `SPACEMIT0` unavailable, wrong A100 configuration, or Zicbom error | Use the K3 build on the supported Linux and SDK setup. The toolchain headers and running kernel must expose the userspace Zicbom check for guarded modes. Screened mode also needs eight A100s and 4 KiB base pages. Do not bypass a failed check. |
+| `screened memory requires ...`, `screening needs 2 GiB free`, or `screening scan limit reached` | Stop other inference processes. Check `./k3.sh plan MODEL CONTEXT` with the same KV settings. Use a smaller model or window if needed. A passing plan does not account for all excluded candidate pages or guarantee a reference copy fits. An optional physical floor can prevent allocation; do not remove a required isolation measure to make a benchmark pass. |
+| `cannot read probe pagemap` or insufficient blocks on both sides of a split | The explicit physical diagnostic could not read placement or could not obtain the required sample. This is not a pass. The diagnostic uses non-interactive `sudo` for its `dd` subprocess only. Do not run the engine as root. Do not interpret a physical address split as a memory channel. |
+| `unsupported architecture`, `unsupported weight`, or `unsupported op` | Use a tested catalog GGUF, or check a compatible custom GGUF with `./k3.sh check MODEL 1024` when the reference and executor both fit. A GGUF extension and a passing memory plan are not compatibility checks. |
+| `chat requires a ChatML template` | Use a compatible ChatML GGUF for interactive chat. Use `check` or `bench` for raw-token checks on a supported GGUF without that template. |
+| `context full` or reply stopped early | Include template slots, previous turns, and room for the reply. Use `/continue` only after a reply reaches the reply limit. Use `/reset` to clear the conversation. To continue with a larger window, restart the process with a window that fits and resend the required input. |
+| Long pause before the first reply | The first input must be read before generation. Check the [long-context results](../benchmarks/results/v0.1/context.md) before choosing a window. Keep the same process for later turns and do not resend a document that is already in the context. |
+
+## Memory mismatch or logit drift
+
+1. Stop inference and the measurement series. Keep stderr, including the first mismatch, worker count, task, model and context. A byte offset in the log is relative to the allocation, not a physical address. `reread_xor=0` does not cancel the original mismatch.
+2. Reject results from the failed series. Do not select fewer workers, disable guards or switch to X100 to continue. Do not repeat the failed measurement to obtain a pass. Do not restart the board without its operator's approval.
+3. If you are diagnosing the board, use `./k3.sh memcheck a100` after building. It compares several reader counts on a shared sample. `./k3.sh memcheck line` uses scalar X100 loads without the SDK. Use `./k3.sh memcheck locality` only for placement diagnostics; it requires the pagemap read and userspace Zicbom. A passing sample does not clear an earlier failure.
+4. For a **repeatable difference** with no memory error, check that the reference inputs and arithmetic match. Use `K3_KV8=fp16` and unset `K3_Q41_CORRECT`, `K3_Q6_DIRECT`, and `K3_SWA_RING` for the standard comparison. The `check` command requires bit-identical finite logits. Relative error values are diagnostics, not pass thresholds. For `cpm15`, run the independent reference separately if two copies do not fit. `replay` is useful in one process but cannot replace that comparison.

@@ -1,0 +1,321 @@
+model,mode,capacity,case,turn,prompt_tokens,cached,generated,prefill_s,total_s,stop,expected,answer,correct
+qwen2,fp16,8192,routes,1,1377,0,3,3.800,3.965,eog,713,713,1
+qwen2,fp16,8192,routes,2,30,1380,3,0.160,0.319,eog,177,177,1
+qwen2,fp16,8192,routes,3,30,1413,3,0.152,0.309,eog,887,887,1
+qwen2,fp16,8192,routes,4,30,1446,3,0.152,0.310,eog,552,552,1
+qwen2,fp16,8192,routes,5,46,1479,3,0.202,0.377,eog,999,999,1
+qwen2,fp16,8192,routes,6,30,1528,3,0.162,0.328,eog,177,177,1
+qwen2,fp16,8192,code,7,1956,0,3,5.452,5.617,eog,796,796,1
+qwen2,fp16,8192,code,8,29,1959,3,0.169,0.327,eog,442,442,1
+qwen2,fp16,8192,code,9,30,1991,3,0.165,0.324,eog,938,938,1
+qwen2,fp16,8192,code,10,29,2024,3,0.171,0.337,eog,307,307,1
+qwen2,fp16,8192,code,11,45,2056,3,0.213,0.389,eog,999,999,1
+qwen2,fp16,8192,code,12,29,2104,3,0.171,0.330,eog,442,442,1
+qwen2,fp16,8192,sensors,13,2887,0,3,7.979,8.148,eog,722,722,1
+qwen2,fp16,8192,sensors,14,30,2890,3,0.172,0.331,eog,771,771,1
+qwen2,fp16,8192,sensors,15,31,2923,3,0.184,0.344,eog,415,415,1
+qwen2,fp16,8192,sensors,16,30,2957,3,0.173,0.332,eog,232,232,1
+qwen2,fp16,8192,sensors,17,46,2990,3,0.220,0.398,eog,999,999,1
+qwen2,fp16,8192,sensors,18,30,3039,3,0.173,0.334,eog,771,771,1
+qwen2,fp16,8192,notes,19,4000,0,3,11.109,11.277,eog,554,554,1
+qwen2,fp16,8192,notes,20,29,4003,3,0.191,0.352,eog,670,670,1
+qwen2,fp16,8192,notes,21,29,4035,3,0.184,0.346,eog,409,409,1
+qwen2,fp16,8192,notes,22,28,4067,3,0.179,0.348,eog,341,341,1
+qwen2,fp16,8192,notes,23,44,4098,3,0.232,0.413,eog,999,999,1
+qwen2,fp16,8192,notes,24,29,4145,3,0.194,0.355,eog,670,670,1
+qwen2,fp16,65536,copy,1,64,0,39,0.213,1.276,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+qwen2,fp16,65536,copy,2,64,0,39,0.213,1.252,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+qwen2,fp16,65536,copy,3,64,0,39,0.210,1.245,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+qwen2,fp16,65536,list,4,134,0,19,0.448,1.495,eog,"729,108,861,886,403","729,108,861,886,403",1
+qwen2,fp16,65536,list,5,34,153,4,0.170,0.377,eog,837,1411,0
+qwen2,fp16,65536,list,6,399,0,17,1.160,2.088,eog,"947,368,820,332,829","947,368,820,3,829",0
+qwen2,fp16,65536,list,7,34,416,4,0.172,0.380,eog,1315,1316,0
+qwen2,fp16,65536,list,8,960,0,21,2.634,3.710,eog,"799,836,570,733,160","799, 836, 570, 160, 0",0
+qwen2,fp16,65536,list,9,34,981,4,0.179,0.387,eog,1635,1589,0
+qwen2,fp16,65536,reason,10,177,0,1,0.540,0.599,eog,2,2,1
+qwen2,fp16,65536,reason,11,36,178,1,0.175,0.227,eog,UNKNOWN,UNKNOWN,1
+qwen2,fp16,65536,reason,12,661,0,2,1.863,1.975,eog,56,56,1
+qwen2,fp16,65536,reason,13,36,663,1,0.177,0.230,eog,UNKNOWN,UNKNOWN,1
+qwen2,fp16,65536,reason,14,1388,0,1,3.803,3.863,eog,120,2,0
+qwen2,fp16,65536,reason,15,36,1389,1,0.185,0.238,eog,UNKNOWN,UNKNOWN,1
+qwen2,compact,8192,routes,1,1377,0,3,3.738,3.903,eog,713,713,1
+qwen2,compact,8192,routes,2,30,1380,3,0.152,0.308,eog,177,177,1
+qwen2,compact,8192,routes,3,30,1413,3,0.142,0.300,eog,887,887,1
+qwen2,compact,8192,routes,4,30,1446,3,0.143,0.299,eog,552,552,1
+qwen2,compact,8192,routes,5,46,1479,3,0.187,0.343,eog,999,999,1
+qwen2,compact,8192,routes,6,30,1528,3,0.152,0.309,eog,177,177,1
+qwen2,compact,8192,code,7,1956,0,3,5.308,5.464,eog,796,796,1
+qwen2,compact,8192,code,8,29,1959,3,0.151,0.308,eog,442,442,1
+qwen2,compact,8192,code,9,30,1991,3,0.153,0.309,eog,938,938,1
+qwen2,compact,8192,code,10,29,2024,3,0.151,0.308,eog,307,307,1
+qwen2,compact,8192,code,11,45,2056,3,0.186,0.343,eog,999,999,1
+qwen2,compact,8192,code,12,29,2104,3,0.151,0.308,eog,442,442,1
+qwen2,compact,8192,sensors,13,2887,0,3,7.820,7.978,eog,722,722,1
+qwen2,compact,8192,sensors,14,30,2890,3,0.154,0.311,eog,771,771,1
+qwen2,compact,8192,sensors,15,31,2923,3,0.156,0.314,eog,415,415,1
+qwen2,compact,8192,sensors,16,30,2957,3,0.155,0.313,eog,232,232,1
+qwen2,compact,8192,sensors,17,46,2990,3,0.191,0.348,eog,999,999,1
+qwen2,compact,8192,sensors,18,30,3039,3,0.155,0.313,eog,771,771,1
+qwen2,compact,8192,notes,19,4000,0,3,10.898,11.058,eog,554,554,1
+qwen2,compact,8192,notes,20,29,4003,3,0.155,0.314,eog,670,670,1
+qwen2,compact,8192,notes,21,29,4035,3,0.146,0.305,eog,409,409,1
+qwen2,compact,8192,notes,22,28,4067,3,0.154,0.312,eog,341,341,1
+qwen2,compact,8192,notes,23,44,4098,3,0.192,0.350,eog,999,999,1
+qwen2,compact,8192,notes,24,29,4145,3,0.155,0.314,eog,670,670,1
+qwen2,compact,65536,copy,1,64,0,39,0.212,2.232,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+qwen2,compact,65536,copy,2,64,0,39,0.200,2.217,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+qwen2,compact,65536,copy,3,64,0,39,0.200,2.269,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+qwen2,compact,65536,list,4,134,0,19,0.452,1.431,eog,"729,108,861,886,403","729,108,861,886,403",1
+qwen2,compact,65536,list,5,34,153,4,0.169,0.377,eog,837,1411,0
+qwen2,compact,65536,list,6,399,0,23,1.138,2.328,eog,"947,368,820,332,829","947, 368, 820, 332, 829",1
+qwen2,compact,65536,list,7,34,422,4,0.169,0.376,eog,1315,1315,1
+qwen2,compact,65536,list,8,960,0,21,2.591,3.682,eog,"799,836,570,733,160","799, 836, 570, 160, 0",0
+qwen2,compact,65536,list,9,34,981,4,0.170,0.378,eog,1635,1589,0
+qwen2,compact,65536,reason,10,177,0,1,0.526,0.578,eog,2,2,1
+qwen2,compact,65536,reason,11,36,178,1,0.171,0.223,eog,UNKNOWN,UNKNOWN,1
+qwen2,compact,65536,reason,12,661,0,2,1.831,1.934,eog,56,56,1
+qwen2,compact,65536,reason,13,36,663,1,0.172,0.224,eog,UNKNOWN,UNKNOWN,1
+qwen2,compact,65536,reason,14,1388,0,1,3.742,3.794,eog,120,2,0
+qwen2,compact,65536,reason,15,36,1389,1,0.174,0.227,eog,UNKNOWN,UNKNOWN,1
+qwen2,k8v4,8192,routes,1,1377,0,3,3.734,3.899,eog,713,713,1
+qwen2,k8v4,8192,routes,2,30,1380,3,0.152,0.308,eog,177,177,1
+qwen2,k8v4,8192,routes,3,30,1413,3,0.143,0.299,eog,887,887,1
+qwen2,k8v4,8192,routes,4,30,1446,3,0.143,0.299,eog,552,552,1
+qwen2,k8v4,8192,routes,5,46,1479,3,0.186,0.343,eog,999,999,1
+qwen2,k8v4,8192,routes,6,30,1528,3,0.152,0.308,eog,177,177,1
+qwen2,k8v4,8192,code,7,1956,0,3,5.299,5.455,eog,796,796,1
+qwen2,k8v4,8192,code,8,29,1959,3,0.150,0.307,eog,442,442,1
+qwen2,k8v4,8192,code,9,30,1991,3,0.152,0.309,eog,938,938,1
+qwen2,k8v4,8192,code,10,29,2024,3,0.151,0.308,eog,307,307,1
+qwen2,k8v4,8192,code,11,45,2056,3,0.186,0.344,eog,999,999,1
+qwen2,k8v4,8192,code,12,29,2104,3,0.150,0.307,eog,442,442,1
+qwen2,k8v4,8192,sensors,13,2887,0,3,7.810,7.967,eog,722,722,1
+qwen2,k8v4,8192,sensors,14,30,2890,3,0.154,0.312,eog,771,771,1
+qwen2,k8v4,8192,sensors,15,31,2923,3,0.156,0.314,eog,415,415,1
+qwen2,k8v4,8192,sensors,16,30,2957,3,0.155,0.314,eog,232,232,1
+qwen2,k8v4,8192,sensors,17,46,2990,3,0.191,0.348,eog,999,999,1
+qwen2,k8v4,8192,sensors,18,30,3039,3,0.154,0.312,eog,771,771,1
+qwen2,k8v4,8192,notes,19,4000,0,3,10.880,11.040,eog,554,554,1
+qwen2,k8v4,8192,notes,20,29,4003,3,0.155,0.313,eog,670,670,1
+qwen2,k8v4,8192,notes,21,29,4035,3,0.146,0.304,eog,409,409,1
+qwen2,k8v4,8192,notes,22,28,4067,3,0.154,0.313,eog,341,341,1
+qwen2,k8v4,8192,notes,23,44,4098,3,0.192,0.350,eog,999,999,1
+qwen2,k8v4,8192,notes,24,29,4145,3,0.155,0.314,eog,670,670,1
+qwen2,k8v4,65536,copy,1,64,0,39,0.211,2.229,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+qwen2,k8v4,65536,copy,2,64,0,39,0.200,2.239,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+qwen2,k8v4,65536,copy,3,64,0,39,0.201,2.249,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+qwen2,k8v4,65536,list,4,134,0,19,0.453,1.433,eog,"729,108,861,886,403","729,108,861,886,403",1
+qwen2,k8v4,65536,list,5,34,153,3,0.169,0.324,eog,837,141,0
+qwen2,k8v4,65536,list,6,399,0,17,1.136,2.015,eog,"947,368,820,332,829","947,368,820,332,8",0
+qwen2,k8v4,65536,list,7,34,416,4,0.169,0.378,eog,1315,1316,0
+qwen2,k8v4,65536,list,8,960,0,21,2.587,3.676,eog,"799,836,570,733,160","799, 836, 570, 160, 0",0
+qwen2,k8v4,65536,list,9,34,981,4,0.170,0.378,eog,1635,1589,0
+qwen2,k8v4,65536,reason,10,177,0,1,0.525,0.577,eog,2,2,1
+qwen2,k8v4,65536,reason,11,36,178,1,0.171,0.223,eog,UNKNOWN,UNKNOWN,1
+qwen2,k8v4,65536,reason,12,661,0,2,1.830,1.933,eog,56,56,1
+qwen2,k8v4,65536,reason,13,36,663,1,0.172,0.224,eog,UNKNOWN,UNKNOWN,1
+qwen2,k8v4,65536,reason,14,1388,0,1,3.740,3.792,eog,120,2,0
+qwen2,k8v4,65536,reason,15,36,1389,1,0.174,0.226,eog,UNKNOWN,UNKNOWN,1
+qwen2,k4v4,8192,routes,1,1377,0,3,3.742,3.907,eog,713,713,1
+qwen2,k4v4,8192,routes,2,30,1380,3,0.153,0.318,eog,177,177,1
+qwen2,k4v4,8192,routes,3,30,1413,3,0.144,0.301,eog,887,887,1
+qwen2,k4v4,8192,routes,4,30,1446,3,0.143,0.300,eog,552,552,1
+qwen2,k4v4,8192,routes,5,46,1479,3,0.187,0.343,eog,999,999,1
+qwen2,k4v4,8192,routes,6,30,1528,3,0.152,0.308,eog,177,177,1
+qwen2,k4v4,8192,code,7,1956,0,3,5.297,5.454,eog,796,796,1
+qwen2,k4v4,8192,code,8,29,1959,3,0.151,0.308,eog,442,442,1
+qwen2,k4v4,8192,code,9,30,1991,3,0.153,0.309,eog,938,938,1
+qwen2,k4v4,8192,code,10,29,2024,3,0.151,0.308,eog,307,307,1
+qwen2,k4v4,8192,code,11,45,2056,3,0.185,0.344,eog,999,999,1
+qwen2,k4v4,8192,code,12,29,2104,3,0.151,0.308,eog,442,442,1
+qwen2,k4v4,8192,sensors,13,2887,0,3,7.806,7.964,eog,722,722,1
+qwen2,k4v4,8192,sensors,14,30,2890,3,0.154,0.312,eog,771,771,1
+qwen2,k4v4,8192,sensors,15,31,2923,3,0.156,0.313,eog,415,415,1
+qwen2,k4v4,8192,sensors,16,30,2957,3,0.155,0.312,eog,232,232,1
+qwen2,k4v4,8192,sensors,17,46,2990,3,0.190,0.348,eog,999,999,1
+qwen2,k4v4,8192,sensors,18,30,3039,3,0.155,0.313,eog,771,771,1
+qwen2,k4v4,8192,notes,19,4000,0,3,10.882,11.042,eog,554,554,1
+qwen2,k4v4,8192,notes,20,29,4003,3,0.155,0.314,eog,670,670,1
+qwen2,k4v4,8192,notes,21,29,4035,3,0.146,0.304,eog,409,409,1
+qwen2,k4v4,8192,notes,22,28,4067,3,0.154,0.313,eog,341,341,1
+qwen2,k4v4,8192,notes,23,44,4098,3,0.191,0.350,eog,999,999,1
+qwen2,k4v4,8192,notes,24,29,4145,3,0.155,0.315,eog,670,670,1
+qwen2,k4v4,65536,copy,1,64,0,39,0.212,2.234,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+qwen2,k4v4,65536,copy,2,64,0,39,0.200,2.212,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+qwen2,k4v4,65536,copy,3,64,0,39,0.200,2.212,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+qwen2,k4v4,65536,list,4,134,0,19,0.451,1.433,eog,"729,108,861,886,403","729,108,861,886,403",1
+qwen2,k4v4,65536,list,5,34,153,4,0.168,0.375,eog,837,1411,0
+qwen2,k4v4,65536,list,6,399,0,17,1.139,2.018,eog,"947,368,820,332,829","947,368,820,332,8",0
+qwen2,k4v4,65536,list,7,34,416,4,0.169,0.377,eog,1315,1316,0
+qwen2,k4v4,65536,list,8,960,0,21,2.591,3.680,eog,"799,836,570,733,160","799, 836, 570, 160, 0",0
+qwen2,k4v4,65536,list,9,34,981,4,0.171,0.378,eog,1635,1589,0
+qwen2,k4v4,65536,reason,10,177,0,1,0.527,0.580,eog,2,2,1
+qwen2,k4v4,65536,reason,11,36,178,1,0.173,0.228,eog,UNKNOWN,UNKNOWN,1
+qwen2,k4v4,65536,reason,12,661,0,2,1.832,1.936,eog,56,56,1
+qwen2,k4v4,65536,reason,13,36,663,1,0.172,0.224,eog,UNKNOWN,UNKNOWN,1
+qwen2,k4v4,65536,reason,14,1388,0,1,3.745,3.797,eog,120,2,0
+qwen2,k4v4,65536,reason,15,36,1389,1,0.174,0.226,eog,UNKNOWN,UNKNOWN,1
+cpm15,fp16,8192,routes,1,1048,0,1,6.717,6.792,eog,713,713,1
+cpm15,fp16,8192,routes,2,29,1049,1,0.477,0.545,eog,177,177,1
+cpm15,fp16,8192,routes,3,29,1079,1,0.477,0.545,eog,887,887,1
+cpm15,fp16,8192,routes,4,29,1109,1,0.472,0.540,eog,552,552,1
+cpm15,fp16,8192,routes,5,43,1139,1,0.629,0.698,eog,999,999,1
+cpm15,fp16,8192,routes,6,29,1183,1,0.495,0.563,eog,177,177,1
+cpm15,fp16,8192,code,7,1467,0,1,9.567,9.644,eog,796,796,1
+cpm15,fp16,8192,code,8,28,1468,1,0.510,0.580,eog,442,442,1
+cpm15,fp16,8192,code,9,28,1497,1,0.500,0.570,eog,938,938,1
+cpm15,fp16,8192,code,10,28,1526,1,0.518,0.595,eog,307,307,1
+cpm15,fp16,8192,code,11,42,1555,1,0.684,0.754,eog,999,999,1
+cpm15,fp16,8192,code,12,28,1598,1,0.529,0.599,eog,442,442,1
+cpm15,fp16,8192,sensors,13,2173,0,1,13.745,13.824,eog,722,722,1
+cpm15,fp16,8192,sensors,14,29,2174,1,0.590,0.662,eog,771,771,1
+cpm15,fp16,8192,sensors,15,29,2204,1,0.586,0.659,eog,415,415,1
+cpm15,fp16,8192,sensors,16,29,2234,1,0.589,0.661,eog,232,232,1
+cpm15,fp16,8192,sensors,17,43,2264,1,0.800,0.880,eog,999,999,1
+cpm15,fp16,8192,sensors,18,29,2308,1,0.613,0.685,eog,771,771,1
+cpm15,fp16,8192,notes,19,3036,0,1,20.039,20.121,eog,554,554,1
+cpm15,fp16,8192,notes,20,27,3037,1,0.662,0.738,eog,670,670,1
+cpm15,fp16,8192,notes,21,27,3065,1,0.661,0.743,eog,409,409,1
+cpm15,fp16,8192,notes,22,27,3093,1,0.649,0.725,eog,341,341,1
+cpm15,fp16,8192,notes,23,41,3121,1,0.896,0.971,eog,999,999,1
+cpm15,fp16,8192,notes,24,27,3163,1,0.670,0.746,eog,670,670,1
+cpm15,fp16,65536,copy,1,65,0,39,0.590,3.115,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+cpm15,fp16,65536,copy,2,65,0,39,0.528,3.047,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+cpm15,fp16,65536,copy,3,65,0,39,0.528,3.047,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+cpm15,fp16,65536,list,4,117,0,13,0.777,1.617,eog,"729,108,861,886,403","729, 108, 861, 886, 403",1
+cpm15,fp16,65536,list,5,34,130,1,0.419,0.488,eog,837,837,1
+cpm15,fp16,65536,list,6,309,0,13,2.072,2.930,eog,"947,368,820,332,829","947, 368, 820, 332, 829",1
+cpm15,fp16,65536,list,7,34,322,11,0.436,1.160,eog,1315,"947 + 368 = 1315
+
+1315",0
+cpm15,fp16,65536,list,8,717,0,13,4.462,5.339,eog,"799,836,570,733,160","799, 836, 570, 733, 160",1
+cpm15,fp16,65536,list,9,34,730,2,0.477,0.611,eog,1635,1599,0
+cpm15,fp16,65536,reason,10,145,0,3,1.083,1.285,eog,2,Job 2,0
+cpm15,fp16,65536,reason,11,39,148,3,0.449,0.647,eog,UNKNOWN,UNKNOWN,1
+cpm15,fp16,65536,reason,12,497,0,3,3.034,3.240,eog,56,Job 2,0
+cpm15,fp16,65536,reason,13,39,500,3,0.485,0.690,eog,UNKNOWN,UNKNOWN,1
+cpm15,fp16,65536,reason,14,1009,0,3,6.177,6.388,eog,120,Job 120,0
+cpm15,fp16,65536,reason,15,39,1012,3,0.562,0.774,eog,UNKNOWN,UNKNOWN,1
+cpm15,compact,8192,routes,1,1048,0,1,6.608,6.683,eog,713,713,1
+cpm15,compact,8192,routes,2,29,1049,1,0.383,0.451,eog,177,177,1
+cpm15,compact,8192,routes,3,29,1079,1,0.378,0.446,eog,887,887,1
+cpm15,compact,8192,routes,4,29,1109,1,0.373,0.441,eog,552,552,1
+cpm15,compact,8192,routes,5,43,1139,1,0.473,0.541,eog,999,999,1
+cpm15,compact,8192,routes,6,29,1183,1,0.387,0.455,eog,177,177,1
+cpm15,compact,8192,code,7,1467,0,1,9.256,9.324,eog,796,796,1
+cpm15,compact,8192,code,8,28,1468,1,0.384,0.453,eog,442,442,1
+cpm15,compact,8192,code,9,28,1497,1,0.378,0.447,eog,938,938,1
+cpm15,compact,8192,code,10,28,1526,1,0.380,0.449,eog,307,307,1
+cpm15,compact,8192,code,11,42,1555,1,0.481,0.549,eog,999,999,1
+cpm15,compact,8192,code,12,28,1598,1,0.393,0.464,eog,442,442,1
+cpm15,compact,8192,sensors,13,2173,0,1,13.743,13.814,eog,722,722,1
+cpm15,compact,8192,sensors,14,29,2174,1,0.397,0.468,eog,771,771,1
+cpm15,compact,8192,sensors,15,29,2204,1,0.391,0.461,eog,415,415,1
+cpm15,compact,8192,sensors,16,29,2234,1,0.394,0.467,eog,232,232,1
+cpm15,compact,8192,sensors,17,43,2264,1,0.497,0.568,eog,999,999,1
+cpm15,compact,8192,sensors,18,29,2308,1,0.408,0.479,eog,771,771,1
+cpm15,compact,8192,notes,19,3036,0,1,19.994,20.067,eog,554,554,1
+cpm15,compact,8192,notes,20,27,3037,1,0.426,0.498,eog,670,670,1
+cpm15,compact,8192,notes,21,27,3065,1,0.403,0.477,eog,409,409,1
+cpm15,compact,8192,notes,22,27,3093,1,0.400,0.473,eog,341,341,1
+cpm15,compact,8192,notes,23,41,3121,1,0.510,0.584,eog,999,999,1
+cpm15,compact,8192,notes,24,27,3163,1,0.415,0.488,eog,670,670,1
+cpm15,compact,65536,copy,1,65,0,39,0.581,3.109,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+cpm15,compact,65536,copy,2,65,0,39,0.528,3.051,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+cpm15,compact,65536,copy,3,65,0,39,0.527,3.046,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+cpm15,compact,65536,list,4,117,0,13,0.777,1.619,eog,"729,108,861,886,403","729, 108, 861, 886, 403",1
+cpm15,compact,65536,list,5,34,130,1,0.404,0.472,eog,837,837,1
+cpm15,compact,65536,list,6,309,0,13,2.038,2.887,eog,"947,368,820,332,829","947, 368, 820, 332, 829",1
+cpm15,compact,65536,list,7,34,322,11,0.406,1.130,eog,1315,"947 + 368 = 1315
+
+1315",0
+cpm15,compact,65536,list,8,717,0,13,4.453,5.316,eog,"799,836,570,733,160","799, 836, 570, 733, 160",1
+cpm15,compact,65536,list,9,34,730,2,0.412,0.545,eog,1635,1599,0
+cpm15,compact,65536,reason,10,145,0,3,1.070,1.264,eog,2,Job 2,0
+cpm15,compact,65536,reason,11,39,148,3,0.430,0.627,eog,UNKNOWN,UNKNOWN,1
+cpm15,compact,65536,reason,12,497,0,3,3.039,3.236,eog,56,Job 2,0
+cpm15,compact,65536,reason,13,39,500,3,0.432,0.630,eog,UNKNOWN,UNKNOWN,1
+cpm15,compact,65536,reason,14,1009,0,3,6.185,6.388,eog,120,Job 120,0
+cpm15,compact,65536,reason,15,39,1012,3,0.443,0.645,eog,UNKNOWN,UNKNOWN,1
+cpm15,k8v4,8192,routes,1,1048,0,1,6.597,6.672,eog,713,713,1
+cpm15,k8v4,8192,routes,2,29,1049,1,0.383,0.451,eog,177,177,1
+cpm15,k8v4,8192,routes,3,29,1079,1,0.377,0.445,eog,887,887,1
+cpm15,k8v4,8192,routes,4,29,1109,1,0.373,0.441,eog,552,552,1
+cpm15,k8v4,8192,routes,5,43,1139,1,0.472,0.540,eog,999,999,1
+cpm15,k8v4,8192,routes,6,29,1183,1,0.391,0.458,eog,177,177,1
+cpm15,k8v4,8192,code,7,1467,0,1,9.226,9.294,eog,796,796,1
+cpm15,k8v4,8192,code,8,28,1468,1,0.382,0.451,eog,442,442,1
+cpm15,k8v4,8192,code,9,28,1497,1,0.377,0.446,eog,938,938,1
+cpm15,k8v4,8192,code,10,28,1526,1,0.378,0.447,eog,307,307,1
+cpm15,k8v4,8192,code,11,42,1555,1,0.481,0.549,eog,999,999,1
+cpm15,k8v4,8192,code,12,28,1598,1,0.391,0.460,eog,442,442,1
+cpm15,k8v4,8192,sensors,13,2173,0,1,13.747,13.819,eog,722,722,1
+cpm15,k8v4,8192,sensors,14,29,2174,1,0.396,0.467,eog,771,771,1
+cpm15,k8v4,8192,sensors,15,29,2204,1,0.389,0.460,eog,415,415,1
+cpm15,k8v4,8192,sensors,16,29,2234,1,0.395,0.466,eog,232,232,1
+cpm15,k8v4,8192,sensors,17,43,2264,1,0.497,0.568,eog,999,999,1
+cpm15,k8v4,8192,sensors,18,29,2308,1,0.408,0.479,eog,771,771,1
+cpm15,k8v4,8192,notes,19,3036,0,1,19.966,20.039,eog,554,554,1
+cpm15,k8v4,8192,notes,20,27,3037,1,0.427,0.499,eog,670,670,1
+cpm15,k8v4,8192,notes,21,27,3065,1,0.402,0.476,eog,409,409,1
+cpm15,k8v4,8192,notes,22,27,3093,1,0.399,0.472,eog,341,341,1
+cpm15,k8v4,8192,notes,23,41,3121,1,0.508,0.581,eog,999,999,1
+cpm15,k8v4,8192,notes,24,27,3163,1,0.415,0.489,eog,670,670,1
+cpm15,k8v4,65536,copy,1,65,0,39,0.588,3.115,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+cpm15,k8v4,65536,copy,2,65,0,39,0.529,3.049,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+cpm15,k8v4,65536,copy,3,65,0,39,0.528,3.047,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+cpm15,k8v4,65536,list,4,117,0,13,0.778,1.619,eog,"729,108,861,886,403","729, 108, 861, 886, 403",1
+cpm15,k8v4,65536,list,5,34,130,1,0.402,0.472,eog,837,837,1
+cpm15,k8v4,65536,list,6,309,0,13,2.033,2.882,eog,"947,368,820,332,829","947, 368, 820, 332, 829",1
+cpm15,k8v4,65536,list,7,34,322,11,0.408,1.133,eog,1315,"947 + 368 = 1315
+
+1315",0
+cpm15,k8v4,65536,list,8,717,0,13,4.444,5.309,eog,"799,836,570,733,160","799, 836, 570, 733, 160",1
+cpm15,k8v4,65536,list,9,34,730,2,0.415,0.548,eog,1635,1599,0
+cpm15,k8v4,65536,reason,10,145,0,1,1.070,1.135,eog,2,2,1
+cpm15,k8v4,65536,reason,11,39,146,3,0.427,0.625,eog,UNKNOWN,UNKNOWN,1
+cpm15,k8v4,65536,reason,12,497,0,3,3.032,3.229,eog,56,Job 56,0
+cpm15,k8v4,65536,reason,13,39,500,3,0.433,0.631,eog,UNKNOWN,UNKNOWN,1
+cpm15,k8v4,65536,reason,14,1009,0,3,6.187,6.389,eog,120,Job 120,0
+cpm15,k8v4,65536,reason,15,39,1012,3,0.441,0.643,eog,UNKNOWN,UNKNOWN,1
+cpm15,k4v4,8192,routes,1,1048,0,1,6.601,6.676,eog,713,713,1
+cpm15,k4v4,8192,routes,2,29,1049,1,0.383,0.450,eog,177,177,1
+cpm15,k4v4,8192,routes,3,29,1079,1,0.377,0.445,eog,887,887,1
+cpm15,k4v4,8192,routes,4,29,1109,1,0.375,0.443,eog,552,552,1
+cpm15,k4v4,8192,routes,5,43,1139,1,0.475,0.543,eog,999,999,1
+cpm15,k4v4,8192,routes,6,29,1183,1,0.390,0.457,eog,177,177,1
+cpm15,k4v4,8192,code,7,1467,0,1,9.244,9.313,eog,796,796,1
+cpm15,k4v4,8192,code,8,28,1468,1,0.384,0.453,eog,442,442,1
+cpm15,k4v4,8192,code,9,28,1497,1,0.378,0.447,eog,938,938,1
+cpm15,k4v4,8192,code,10,28,1526,1,0.378,0.448,eog,307,307,1
+cpm15,k4v4,8192,code,11,42,1555,1,0.482,0.551,eog,999,999,1
+cpm15,k4v4,8192,code,12,28,1598,1,0.395,0.464,eog,442,442,1
+cpm15,k4v4,8192,sensors,13,2173,0,1,13.710,13.781,eog,722,722,1
+cpm15,k4v4,8192,sensors,14,29,2174,1,0.397,0.468,eog,771,771,1
+cpm15,k4v4,8192,sensors,15,29,2204,1,0.394,0.464,eog,415,415,1
+cpm15,k4v4,8192,sensors,16,29,2234,1,0.394,0.465,eog,232,232,1
+cpm15,k4v4,8192,sensors,17,43,2264,1,0.497,0.568,eog,999,999,1
+cpm15,k4v4,8192,sensors,18,29,2308,1,0.408,0.479,eog,771,771,1
+cpm15,k4v4,8192,notes,19,3036,0,1,19.959,20.032,eog,554,554,1
+cpm15,k4v4,8192,notes,20,27,3037,1,0.425,0.498,eog,670,670,1
+cpm15,k4v4,8192,notes,21,27,3065,1,0.405,0.479,eog,409,409,1
+cpm15,k4v4,8192,notes,22,27,3093,1,0.401,0.474,eog,341,341,1
+cpm15,k4v4,8192,notes,23,41,3121,1,0.509,0.583,eog,999,999,1
+cpm15,k4v4,8192,notes,24,27,3163,1,0.417,0.490,eog,670,670,1
+cpm15,k4v4,65536,copy,1,65,0,39,0.581,3.108,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+cpm15,k4v4,65536,copy,2,65,0,39,0.529,3.049,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+cpm15,k4v4,65536,copy,3,65,0,39,0.528,3.048,eog,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.,1
+cpm15,k4v4,65536,list,4,117,0,13,0.776,1.618,eog,"729,108,861,886,403","729, 108, 861, 886, 403",1
+cpm15,k4v4,65536,list,5,34,130,1,0.404,0.472,eog,837,837,1
+cpm15,k4v4,65536,list,6,309,0,13,2.043,2.892,eog,"947,368,820,332,829","947, 368, 820, 332, 829",1
+cpm15,k4v4,65536,list,7,34,322,11,0.408,1.136,eog,1315,"947 + 368 = 1315
+
+1315",0
+cpm15,k4v4,65536,list,8,717,0,13,4.455,5.318,eog,"799,836,570,733,160","799, 836, 570, 733, 160",1
+cpm15,k4v4,65536,list,9,34,730,2,0.416,0.549,eog,1635,1799,0
+cpm15,k4v4,65536,reason,10,145,0,1,1.073,1.138,eog,2,2,1
+cpm15,k4v4,65536,reason,11,39,146,3,0.431,0.628,eog,UNKNOWN,UNKNOWN,1
+cpm15,k4v4,65536,reason,12,497,0,3,3.040,3.237,eog,56,Job 56,0
+cpm15,k4v4,65536,reason,13,39,500,3,0.431,0.629,eog,UNKNOWN,UNKNOWN,1
+cpm15,k4v4,65536,reason,14,1009,0,3,6.204,6.407,eog,120,Job 120,0
+cpm15,k4v4,65536,reason,15,39,1012,3,0.443,0.645,eog,UNKNOWN,UNKNOWN,1

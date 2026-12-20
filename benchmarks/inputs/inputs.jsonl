@@ -1,0 +1,2 @@
+{"state":"I was charged twice this month. Please refund one charge.","questions":{"refund":{"type":"noul","instructions":"Is the customer asking for a refund?"}}}
+{"state":"The app crashes on startup. I do not need a refund.","questions":{"refund":{"type":"noul","instructions":"Is the customer asking for a refund?"},"team":{"type":"choice","instructions":"Which team should handle this?","criteria":{"billing":"Charges, refunds, invoices","technical":"App or site faults","fraud":"Suspected unauthorised use"}}}}
