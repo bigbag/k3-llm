@@ -1,0 +1,10 @@
+Linux 6.18.3-generic
+15.2.0
+/sys/devices/system/cpu/cpufreq/policy0
+0 1 2 3 4 5 6 7
+userspace
+2000000
+/sys/devices/system/cpu/cpufreq/policy8
+8 9 10 11 12 13 14 15
+userspace
+1800000

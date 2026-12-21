@@ -1,5 +1,40 @@
 # k3-llm plan for SpacemiT K3 with 32 GiB
 
+## v1.12–v1.16 — generation and context on K3
+
+**Status: all six steps complete.** See the [results and limits](benchmarks/results/v1.16/README.md). Control: `fc2bdb4`. No publication, service or clock changes.
+
+1. v1.12: test a draft vocabulary window based on recent token IDs and a fallback to single steps. Keep full verification. Compare code, prose and multilingual replies.
+2. v1.13: inspect the lifetime of the A100 team and measure synchronization and dispatch costs. Test whether keeping work on the device removes a material cost.
+3. v1.14: identify redundant writes in the decoder. Test a fused operation against the original execution path.
+4. v1.15: test a weight layout for IME2. Include packing cost and memory in the decision.
+5. v1.16: measure long prefill, compact KV and prefix reuse. Test a change to eliminate repeated work. Keep arithmetic changes separate.
+6. After v1.16, measure the five README models again against SPACEMIT0. Replace the old table with the measured rates. Keep the historical logs.
+
+Use at least three timed trials after warm-up. Require at least 5% less time on a full target outside variation, no unrelated regression above 3% outside variation and exact outputs for unchanged arithmetic. Reject inconclusive changes. Check logs, SDK agreement, replay, worker flows and memory before closing the cycle.
+
+v1.12: reject the moving vocabulary window. It added 24.1% to prose. Keep the coverage gate for final validation. It saved 5.13% on the Chinese sky question. The largest slowdown on three new prompts was 1.68%. See [measurements](benchmarks/results/v1.16/data/).
+
+v1.13: SDK 0.2.7 launches one grid for a graph and synchronizes after each operation. Compare stream creation with a retained stream. Measure barriers separately. Do not remove synchronization between dependent operations.
+
+v1.13 complete. Retaining the stream saved [12 microseconds per launch](benchmarks/results/v1.16/data/dispatch), small against a 52 ms single step. Leave the SDK intact.
+
+v1.14: combine adjacent Q and K rows for the GDN normalization and scale. Share the two operations, not the reduction across rows. Check logits before measuring throughput.
+
+v1.14 complete. The first prototype assumed contiguous Q and K inputs in the state update. It failed five comparisons. Using the actual row stride in both update paths fixed the mismatch. Reject the change: TG16 moved from 19.05 to 19.09 tokens/s.
+
+v1.15: use the existing 64 bytes of SDK padding per compact K256 tile to align high-nibble loads to 128 bytes. Keep the low bit planes separate. Check SDK agreement, startup, allocation and greedy throughput.
+
+v1.15 complete. Reject alignment. The [aligned run](benchmarks/results/v1.16/data/aligned.greedy) gave 19.08 instead of 19.05 tokens/s. Allocations were unchanged. Single load times were 1.730 and 1.747 s.
+
+v1.16: save the live FP16 ring tail at an intermediate batch boundary. Keep the immutable INT8 prefix in place. Compare compact follow-ups with uncached compact responses, including after ring wrap and a change to the prefix. Measure FP16 separately.
+
+v1.16 complete. The first restore failed because an unbraced assertion captured the restore branch. The corrected worker matched every logit after ring wrap. Compact follow-up time fell from 10905 to 345 ms. Keep compact checkpoints and the v1.12 coverage rule. The latter saved 5.26% on the Chinese sky question. All 36 generation requests matched.
+
+Step 6: repeat `reference` and `bench` at 512 slots. Report the median of three PP256 and TG16 rates after warm-up. Keep the original exclusion of token selection. Do not substitute the separate greedy comparison.
+
+Step 6 complete. Replaced the README table with the [five measured pairs](README.md#v116-against-the-sdk). All final tokens matched. The SDK check, replay, worker flows, sampling and memory probes passed. Stop here.
+
 ## Integration audit — K3 optimization
 
 **Status: Step 4 complete.** See the [clean-build comparison and limits](benchmarks/results/integration/README.md). The user approved publication of the source and results after the audit. The v1.x labels identify test cycles, not releases. The publication restrictions below describe the original test runs.

@@ -1,0 +1,17 @@
+ggml-spacemit: num_cores=8, core_ids=8,9,10,11,12,13,14,15, arch_id=0xa064, vlen=128, shared_mem=393216, use_ime1=0, use_ime2=1
+SPACEMIT_PERFER_CORE_ID is set, perferred core ids: 8,9,10,11,12,13,14,15
+CPU_RISCV64_SPACEMIT: tcm is available, blk_size: 393216, blk_num: 8, is_fake_tcm: 0
+CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 8, perfer_core_arch_id: a064, exclude_main_thread: 0, use_ime1: 0, use_ime2: 1, mem_backend: HPAGE, cpu_mask: ff00, aicpu_id_offset: 8
+SPACEMIT0 weights=9945202496 state=14680064 bytes kv=fp16
+executor load=3.120s
+run=0 pp128=150.24 tg16=14.14 next=242
+run=1 pp128=165.31 tg16=14.25 next=242
+run=2 pp128=164.89 tg16=14.27 next=242
+run=3 pp128=165.12 tg16=14.26 next=242
+pp128=165.11 tg16=14.26 peak_KiB=9839728 replay_drift=0/3
+run=0 pp256=166.78 tg16=14.02 next=3858
+run=1 pp256=166.93 tg16=14.12 next=3858
+run=2 pp256=167.01 tg16=14.12 next=3858
+run=3 pp256=166.98 tg16=14.12 next=3858
+pp256=166.98 tg16=14.12 peak_KiB=9846556 replay_drift=0/3
+device scratch=33590656 bytes

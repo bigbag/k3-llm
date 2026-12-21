@@ -310,8 +310,10 @@ Reply generate(Decoder & engine, const llama_vocab * vocab, llama_token id, int 
         if (verify) match = suggest(*history, vocab, draft, distant_misses < 2);
         emit(id);
         bool proposed = match != Match::None || (verify && extrapolate(*history, vocab, draft));
-        // Avoid prediction and a four-row pass for short answers.
-        if (verify && !proposed && generated > Decoder::verify_rows && nextn_misses < 3) {
+        // Skip NextN when most recent IDs fall outside its first draft window.
+        if (verify && !proposed && generated > Decoder::verify_rows && nextn_misses < 3 &&
+            std::count_if(history->end() - 4, history->end(),
+                          [](auto t) { return t >= Decoder::first_draft_vocab; }) < 3) {
             auto predictions = std::span(draft).subspan<1>();
             proposed = engine.predict(Input(*history).last(committed), past, predictions);
             // Only the main loop can consume an end token.
@@ -648,6 +650,16 @@ void check_ring(Decoder & engine, Input ids) {
         engine.append(ids.subspan(1, 126), full);
         check_next(); // Decode after returning to prefill.
     }
+    // Overwrite the first 128 ring slots, then restore a checkpoint that
+    // still needs rows 64..127. Compare the entire output with a cold run.
+    const auto prompt = ids.first(257);
+    engine.reset();
+    auto out = engine.append(engine.prepare_prompt(prompt, true));
+    std::vector<float> expected(out.begin(), out.end());
+    engine.append(ids.first(255), false);
+    auto tail = engine.prepare_prompt(prompt, true);
+    if (tail.size() != 1 || !match("ring-restore", 257, engine.append(tail), expected))
+        throw runtime_error("compact KV checkpoint mismatch");
 }
 
 void check(Decoder & engine, Reference & ref, Input ids, int capacity) {

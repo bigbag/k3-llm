@@ -1,0 +1,7 @@
+case,trial,ms,input,generated,stop,answer
+initial,0,10881.268,4028,1,stop,"""Green"""
+follow,0,10916.462,4047,1,stop,"""Green"""
+follow,1,10905.441,4047,1,stop,"""Green"""
+follow,2,10908.31,4047,1,stop,"""Green"""
+follow,3,10905.123,4047,1,stop,"""Green"""
+cold,3,10907.355,4047,1,stop,"""Green"""

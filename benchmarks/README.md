@@ -1,5 +1,7 @@
 # k3-llm benchmarks — K3 with 32 GiB
 
+See [v1.12–v1.16](results/v1.16/README.md) for compact prompt reuse, NextN coverage, rejected kernel changes and the [current five-model comparison](../README.md#v116-against-the-sdk) without token selection.
+
 See the [integration audit](results/integration/README.md) for six greedy comparisons with SPACEMIT0, NextN on and off, and cached requests with 32000 reused tokens.
 
 See [v1.11 deep verification](results/v1.11/README.md) for shared KV tiles on the K3 A100 cores.

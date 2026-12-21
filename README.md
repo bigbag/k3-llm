@@ -16,9 +16,11 @@ Run `make` for help. The Makefile calls `k3.sh` for native builds. Use `make bui
 
 ### Current source builds
 
-The [clean-build comparison](benchmarks/results/integration/README.md) includes token selection. After a 256-token prompt, Qwen3.5 2B reached 19.16 tokens/s versus 16.08 for llama.cpp SPACEMIT0. MiniCPM-V 1B reached 45.28 versus 32.14 in text mode. These tests use fixed inputs and no NextN.
+The [v1.16 comparison](#v116-against-the-sdk) measures full logits without token selection. The earlier [greedy comparison](benchmarks/results/integration/README.md) includes token selection and can skip work on the output vocabulary. Do not compare rates across these two tests.
 
 The version numbers below identify test cycles, not binary releases. Each comparison uses a warm worker and its own control. Do not add the gains.
+
+- [v1.12–v1.16: compact prompt reuse and NextN](benchmarks/results/v1.16/README.md). With compact KV and `cache_prompt: true`, a Qwen3.5 2B follow-up reused 3968 tokens. It took 345 ms instead of 10.91 s. The first read still took about 11 s. Separately, skipping some NextN predictions saved 5.26% on one Chinese prompt but added 1.84% on one Japanese prompt.
 
 - [v1.11: deep verification](benchmarks/results/v1.11/README.md). Shared KV tiles reduced the time for four perfect draft checks by 10.37% at a synthetic depth of 65536. The gain on cached requests was below 0.4% at 4K and 3.41–4.38% at 32K.
 - [v1.10: adaptive prediction](benchmarks/results/v1.10/README.md). With `K3_NEXTN=1`, the Qwen3.5 2B worker took 2.30 instead of 3.45 seconds for a 64-token Python reply. The Chinese request was slower with prediction. This option is off by default. See [verified prediction](docs/optimization.md#verified-prediction).
@@ -30,19 +32,19 @@ The version numbers below identify test cycles, not binary releases. Each compar
 
 On the [v1.1 server workload](benchmarks/results/v1.1/README.md), the median request time fell from 2.23 to 1.36 seconds for adjacent image pairs and from 6.30 to 2.14 seconds for a strict JSON scene description. This compares two k3-llm builds, not the SDK. Image order in model answers was unreliable.
 
-### v0.1 baseline against the SDK
+### v1.16 against the SDK
 
-The largest gain was in prompt processing. On LFM2 8B MoE, k3-llm read a short prompt 3.10 times as fast as llama.cpp SPACEMIT0. The gain in decode was 7%.
+On the same K3, k3-llm processed the LFM2 8B MoE prompt 3.13 times as fast as llama.cpp SPACEMIT0. Decode throughput increased by 6.7% on that model. SmolLM2 had the largest decode gain at 58.0%.
 
 | Model | Prompt: SDK | Prompt: k3-llm | Decode: SDK | Decode: k3-llm |
 | --- | ---: | ---: | ---: | ---: |
-| SmolLM2 135M | 1945.55 | 2700.86 | 93.14 | 147.27 |
-| Qwen3.5 2B | 232.02 | 360.34 | 16.08 | 17.72 |
-| LFM3 1.7B | 389.06 | 523.41 | 18.20 | 20.46 |
-| LFM2 8B MoE | 84.19 | 261.37 | 21.97 | 23.50 |
-| MiniCPM5 15B MoE | 129.64 | 165.10 | 13.00 | 14.11 |
+| SmolLM2 135M | 1946.28 | 2739.98 | 92.92 | 146.83 |
+| Qwen3.5 2B | 233.48 | 362.75 | 16.06 | 17.70 |
+| LFM3 1.7B | 385.32 | 528.29 | 18.23 | 20.41 |
+| LFM2 8B MoE | 84.26 | 263.51 | 22.00 | 23.47 |
+| MiniCPM5 15B MoE | 130.10 | 166.98 | 12.92 | 14.12 |
 
-All rates are tokens per second. Each value is the median of three runs after warm-up. The test used a 32 GiB board, SDK 0.2.7, FP16 KV, a 512-token window, 256 prompt tokens and 16 fixed decode tokens. It excludes model load and token selection. See the [raw runs](benchmarks/results/v0.1/text.csv) and [method](benchmarks/methodology.md).
+Rates are tokens per second, median of three runs after warm-up. Both engines used the same weights, 32 GiB K3, SDK 0.2.7, FP16 KV, 512 slots, 256 prompt tokens and 16 fixed decode tokens. The test excludes model load, token selection, NextN and prompt reuse. See the [raw runs](benchmarks/results/v1.16/data/), [method](benchmarks/results/v1.16/README.md#sdk-throughput) and [historical v0.1 results](benchmarks/README.md#v01).
 
 Do not use short-prompt rates to estimate long-document latency. The first read of 63,171 tokens took **about 21 minutes** on MiniCPM5. For repeated questions, keep the chat process open. See the [32K and 64K results](benchmarks/results/v0.1/context.md).
 

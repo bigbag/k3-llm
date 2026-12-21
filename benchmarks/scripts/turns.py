@@ -63,6 +63,10 @@ def run(model, case, capacity):
                 doc = 'The pump is working. ' * 6400
                 ask('python', [user(doc + '\nWrite binary search in Python. Return only code.')], True, limit=48)
                 ask('prose', [user(doc + '\nDescribe how a compass works.')], True, limit=48)
+            elif case == 'coverage':
+                ask('rain', [user('请用中文解释下雨后为什么有时会出现彩虹。')], limit=48)
+                ask('moon', [user('月が満ち欠けする理由を日本語で説明してください。')], limit=48)
+                ask('snow', [user('Объясни, почему снег белый.')], limit=48)
             elif case == 'languages':
                 ask('russian', [user('Объясни по-русски, почему зимой дни короче, чем летом.')], limit=48)
                 ask('chinese', [user('请用中文解释为什么天空是蓝色的。')], limit=48)

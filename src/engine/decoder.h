@@ -46,6 +46,7 @@ public:
     // The first token is known. Commit it and only the matching draft
     // prefix, returning the next greedy token after the committed rows.
     static constexpr int verify_rows = 4;
+    static constexpr int first_draft_vocab = 16384;
     struct Verified { int committed; llama_token next; };
     bool can_verify() const;
     // Supply one shifted token for each committed hidden row, newest last.

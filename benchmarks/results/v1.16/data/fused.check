@@ -1,0 +1,48 @@
+ggml-spacemit: num_cores=8, core_ids=8,9,10,11,12,13,14,15, arch_id=0xa064, vlen=128, shared_mem=393216, use_ime1=0, use_ime2=1
+SPACEMIT_PERFER_CORE_ID is set, perferred core ids: 8,9,10,11,12,13,14,15
+CPU_RISCV64_SPACEMIT: tcm is available, blk_size: 393216, blk_num: 8, is_fake_tcm: 0
+CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 8, perfer_core_arch_id: a064, exclude_main_thread: 0, use_ime1: 0, use_ime2: 1, mem_backend: HPAGE, cpu_mask: ff00, aicpu_id_offset: 8
+SPACEMIT0 weights=1431688320 state=27158784 bytes kv=fp16
+executor load=1.713s
+model has unused tensor blk.24.attn_norm.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.24.post_attention_norm.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.24.attn_q.weight (size = 4718592 bytes) -- ignoring
+model has unused tensor blk.24.attn_k.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.24.attn_v.weight (size = 860160 bytes) -- ignoring
+model has unused tensor blk.24.attn_output.weight (size = 2359296 bytes) -- ignoring
+model has unused tensor blk.24.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+model has unused tensor blk.24.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+model has unused tensor blk.24.ffn_gate.weight (size = 7077888 bytes) -- ignoring
+model has unused tensor blk.24.ffn_down.weight (size = 10321920 bytes) -- ignoring
+model has unused tensor blk.24.ffn_up.weight (size = 7077888 bytes) -- ignoring
+model has unused tensor blk.24.nextn.eh_proj.weight (size = 8912896 bytes) -- ignoring
+model has unused tensor blk.24.nextn.enorm.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.24.nextn.hnorm.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.24.nextn.shared_head_norm.weight (size = 8192 bytes) -- ignoring
+.......................................................
+cross position=17 count=248320 expected=2136 actual=2136 rel_L2=0 max_abs=0
+cross position=18 count=248320 expected=11661 actual=11661 rel_L2=0 max_abs=0
+cross position=19 count=248320 expected=369 actual=369 rel_L2=0 max_abs=0
+cross position=28 first_logit=0 expected=0x1.3af1fep+2 actual=0x1.8542p+3 xor=0x1dfd9ff
+cross position=28 changed_logits=248320
+cross position=28 count=248320 expected=279 actual=11 rel_L2=1.686695 max_abs=16.98378
+cross position=92 first_logit=0 expected=0x1.a341dp+2 actual=0x1.22d64p+3 xor=0x1c0cbc8
+cross position=92 changed_logits=248320
+cross position=92 count=248320 expected=3133 actual=3133 rel_L2=0.6903881 max_abs=12.47912
+cross position=220 first_logit=0 expected=0x1.1ba7cap+3 actual=0x1.7a70c2p+3 xor=0x30eb84
+cross position=220 changed_logits=248320
+cross position=220 count=248320 expected=369 actual=369 rel_L2=0.8024292 max_abs=10.29574
+cross position=221 first_logit=0 expected=0x1.a16814p+2 actual=0x1.24314ep+3 xor=0x1c2acad
+cross position=221 changed_logits=248320
+cross position=221 count=248320 expected=3133 actual=3133 rel_L2=0.5793015 max_abs=11.4012
+cross position=255 count=248320 expected=25 actual=25 rel_L2=0 max_abs=0
+cross position=256 count=248320 expected=279 actual=279 rel_L2=0 max_abs=0
+cross position=257 count=248320 expected=2136 actual=2136 rel_L2=0 max_abs=0
+cross position=260 first_logit=0 expected=0x1.9f9814p+2 actual=0x1.d211f6p+2 xor=0x26c4f1
+cross position=260 changed_logits=248320
+cross position=260 count=248320 expected=3133 actual=279 rel_L2=1.044389 max_abs=18.79417
+cross position=17 count=248320 expected=2136 actual=2136 rel_L2=0 max_abs=0
+reference-replay position=17 count=248320 expected=2136 actual=2136 rel_L2=0 max_abs=0
+executor-replay position=17 count=248320 expected=2136 actual=2136 rel_L2=0 max_abs=0
+cross position=18 count=248320 expected=369 actual=369 rel_L2=0 max_abs=0
+k3-llm: logit mismatches: 5

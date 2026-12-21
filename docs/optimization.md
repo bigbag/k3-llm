@@ -14,11 +14,15 @@ Prefill processes a block of input tokens. Decode usually produces one token at 
 
 For four-row attention with 256 values per head and four query heads per KV head, the split kernel can stage one 64-token KV tile in each A100's local memory. Both query pairs reuse the tile. The kernel keeps separate softmax sums and accumulators for each pair. This reduces reads during [deep verification](../benchmarks/results/v1.11/README.md), not single-token decode.
 
+With [prompt caching](server.md), compact KV can reuse the encoded prefix across requests. The worker restores the recent FP16 rows even if the previous answer overwrote them. Compare a cached request with a cold request in the same KV mode. Compact KV can change logits relative to FP16.
+
 ## Verified prediction
 
 Set `K3_NEXTN=1` before you start greedy chat or a text worker. Check for `NextN: verified drafts` at startup. The tested `qwen2` file needs about 47 MB of extra weights and 512 KiB of prediction KV. Allow additional graph scratch. Use the same setting for the memory planner.
 
 After four output tokens, the worker can use NextN when lookup and periodic prediction fail. It starts with the normalized output of the main decoder. It feeds the guessed token and the normalized NextN output back into the predictor. The first prediction searches the first 16384 token IDs. Later predictions search the first 8192. The worker skips the third prediction when the two highest reader scores for the second prediction differ by less than 2. This is a heuristic, not a probability.
+
+The worker skips NextN if at least three of the last four token IDs fall outside the first prediction window. This can reduce wasted work on some languages. It can also skip good predictions. See the [coverage tests](../benchmarks/results/v1.16/README.md).
 
 The main decoder verifies the draft against the full vocabulary and accepts only the matching prefix. After three consecutive NextN drafts with no accepted prediction, the worker stops using NextN for the rest of the reply. Lookup and periodic prediction stay available. See the [adaptive draft measurements](../benchmarks/results/v1.10/README.md).
 

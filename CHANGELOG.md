@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reuse compact KV for text requests with `cache_prompt: true`. Skip NextN when most recent tokens fall outside its first prediction window. See the [measurements and limits](benchmarks/results/v1.16/README.md).
+
 - Use verified drafts for regular token sequences in greedy text generation. The decoder commits only the tokens that match its own greedy choices.
 - Enable experimental NextN prediction for compatible Qwen3.5 models with `K3_NEXTN=1`. It is off by default. See [requirements and costs](docs/optimization.md#verified-prediction).
 - Share key and value tiles between query pairs during four-row verification on K3. This does not accelerate single-token attention.

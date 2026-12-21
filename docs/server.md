@@ -47,7 +47,7 @@ Use `temperature: 0`, `stream: false` and `n: 1`, or omit these fields. The serv
 
 Set `cache_prompt: true` for adjacent requests from a single trusted client. Always send the complete history. The worker does not cache answers. Token usage counts the full input. Stop the worker to clear all entries.
 
-- Text: the worker retains one exact token prefix and the recurrent state after the last complete intermediate batch of 128 tokens. It reuses this state only if the next prompt starts with the same tokens. A different prefix, an image request or a text request without caching discards the checkpoint. Compact or mixed KV and a sliding ring bypass this cache.
+- Text: the worker retains one exact token prefix and the recurrent state after the last complete intermediate batch of 128 tokens. It reuses this state only if the next prompt starts with the same tokens. A different prefix, an image request or a text request without caching discards the checkpoint. FP16 and compact KV support this cache. In-place mixed KV (`K3_KV8=1`) and a sliding ring bypass it.
 - Images: the worker keeps at most two embeddings of up to 1 MiB each. The key is the SHA-256 of the image file bytes. Images that produce multiple chunks bypass the cache. Omit the flag or set it to `false` to bypass image lookup and insertion without erasing previous images.
 
 For unconstrained text, the worker can reuse two short computation graphs even when `cache_prompt` is false. This does not reuse tokens or answers. See [execution paths](optimization.md).

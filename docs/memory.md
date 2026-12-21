@@ -33,6 +33,8 @@ Measured minimum screening allocations in MiB, FP16 → compact. These are not p
 
 Both INT8 modes can change logits and disable greedy draft verification. By default, greedy `chat` and `plan` select compact for full-attention MoE with 16 query heads per KV head, 128-wide heads and at least two KV heads in each layer, on all eight A100s at windows of 8192 tokens or more. This selects compact for `cpm15`. The threshold is a tested window, not a measured speed crossover. Other text models, sampled chat and reference checks default to FP16. Compact can help Qwen long-document follow-ups, but it slowed a short copy task even before the first INT8 tile. See the [KV comparisons](../benchmarks/results/v0.1/context.md#kv-mode-selection).
 
+With `cache_prompt: true`, the worker also saves the recurrent state and the token IDs of one prefix. In compact mode it copies up to 192 live FP16 rows per attention layer for both keys and values. Allow up to `192 × 4 × head width × KV heads` extra bytes per layer. The worker reuses this host allocation until exit. It does not copy the INT8 prefix.
+
 ## Understand the memory checks
 
 `auto` runs preflight and checks selected decoder allocations. It reserves address space for the full KV cache and checks new rows before use. Resident memory can grow as the conversation grows. `screened` faults in the full KV allocation at startup. It selects 2 MiB blocks with A100 reads, tests the selected pool, and checks workspace and decoder buffers. The external reference and projector buffers are not individually guarded. Neither mode tests every access.

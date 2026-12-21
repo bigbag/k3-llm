@@ -2144,7 +2144,8 @@ struct Decoder::Impl {
     Tensor hidden = nullptr;
     int committed = 0;
     std::vector<llama_token> prefix;
-    std::unique_ptr<std::byte[]> recurrent;
+    std::unique_ptr<std::byte[]> checkpoint;
+    size_t checkpoint_bytes = 0;
     int vocab, used = 0, next_pos = 0;
     Impl(const char * path, int capacity, int vocab, Backend backend, int reply_limit, bool greedy_chat)
         : model(path, capacity, vocab, backend, reply_limit, greedy_chat ? Model::Use::Chat : Model::Use::Standard),
@@ -2330,40 +2331,60 @@ std::span<const llama_token> Decoder::prepare_prompt(std::span<const llama_token
     if (tokens.empty() || tokens.size() >= size_t(m.capacity)) throw std::invalid_argument("prompt exceeds context");
     // A final M128 can have a different projection. Always replay the final batch.
     const size_t boundary = (tokens.size() - 1) / batch * batch;
-    if (!cache || !boundary || m.mixed_kv || (m.sliding_window && m.sliding_rows < m.capacity)) {
+    if (!cache || !boundary || (m.mixed_kv && !m.ring_kv) || (m.sliding_window && m.sliding_rows < m.capacity)) {
         reset();
         return tokens;
     }
-    // K/V stay in their original slots. Only convolution and delta states
-    // change in place. Restore transposed FP16 keys before overwriting the tail.
-    auto checkpoint = [&](bool save) {
-        if (!s.recurrent) {
+    // Compact prefill retires tiles at the first position of each M128.
+    // The INT8 prefix stays immutable, but later turns can wrap the FP16 ring.
+    auto checkpoint = [&](bool save, int end) {
+        const int first = kv8::cold_rows(end - batch + 1);
+        const int rows = end - first;
+        if (save) {
             size_t size = 0;
-            for (const auto & layer : m.mem)
+            for (const auto & layer : m.mem) {
                 for (auto t : {layer.conv, layer.delta}) if (t) size += ggml_nbytes(t);
-            if (!size) return;
-            s.recurrent = std::make_unique_for_overwrite<std::byte[]>(size);
+                if (layer.prefix) size += 2 * rows * layer.k->nb[1] * layer.k->ne[2];
+            }
+            if (size > s.checkpoint_bytes) {
+                s.checkpoint = std::make_unique_for_overwrite<std::byte[]>(size);
+                s.checkpoint_bytes = size;
+            }
         }
         size_t offset = 0;
+        auto transfer = [&](Tensor t, size_t start, size_t bytes) {
+            if (save) ggml_backend_tensor_get(t, s.checkpoint.get() + offset, start, bytes);
+            else ggml_backend_tensor_set(t, s.checkpoint.get() + offset, start, bytes);
+            offset += bytes;
+        };
         for (const auto & layer : m.mem) {
-            for (auto t : {layer.conv, layer.delta}) if (t) {
-                const auto bytes = ggml_nbytes(t);
-                if (save) ggml_backend_tensor_get(t, s.recurrent.get() + offset, 0, bytes);
-                else ggml_backend_tensor_set(t, s.recurrent.get() + offset, 0, bytes);
-                offset += bytes;
+            for (auto t : {layer.conv, layer.delta}) if (t) transfer(t, 0, ggml_nbytes(t));
+            if (!layer.prefix) continue;
+            if (save) {
+                GGML_ASSERT(layer.packed_rows() == first);
+            } else {
+                ggml_backend_tensor_set(layer.packed, &first, 0, sizeof(first));
+            }
+            for (auto t : {layer.k, layer.v}) {
+                const int at = first % kv8::ring_rows;
+                const int part = std::min(rows, kv8::ring_rows - at);
+                for (int h = 0; h < t->ne[2]; ++h) {
+                    transfer(t, h * t->nb[2] + at * t->nb[1], part * t->nb[1]);
+                    if (part < rows) transfer(t, h * t->nb[2], (rows - part) * t->nb[1]);
+                }
             }
         }
     };
     if (!s.prefix.empty() && s.prefix.size() <= boundary &&
         std::equal(s.prefix.begin(), s.prefix.end(), tokens.begin())) {
-        m.unpack_keys();
-        checkpoint(false);
+        if (!m.ring_kv) m.unpack_keys();
+        checkpoint(false, int(s.prefix.size()));
         s.used = s.next_pos = int(s.prefix.size());
         fprintf(stderr, "prompt cached=%d\n", s.used);
     } else reset();
     if (boundary > s.prefix.size()) {
         append(tokens.subspan(s.prefix.size(), boundary - s.prefix.size()), false);
-        checkpoint(true);
+        checkpoint(true, int(boundary));
         s.prefix.assign(tokens.begin(), tokens.begin() + boundary);
     }
     return tokens.subspan(boundary);
@@ -2419,7 +2440,7 @@ bool Decoder::predict(std::span<const llama_token> shifted, int & past,
         std::memcpy(plan->prior->data, rows, ggml_nbytes(plan->prior));
         // The same one-row plan can start or extend a chain. Limit only
         // the draft head. The verifier always uses the whole vocabulary.
-        plan->logits->op_params[0] = (step == 0 ? 16384 : 8192) / 32;
+        plan->logits->op_params[0] = (step == 0 ? first_draft_vocab : 8192) / 32;
         plan->run(slot);
         auto scores = static_cast<const float *>(plan->logits->data);
         id = winner({scores, 2 * head_readers}, s.vocab);
