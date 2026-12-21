@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restore [compact KV snapshots](docs/server.md) after a text worker restart. Use the same KV mode when you save and restore. Disk storage stays off by default.
+
 - Keep two nested text checkpoints. Add optional [FP16 disk snapshots](docs/server.md) for text workers. Enable verified drafts for compatible G16 MoE models with compact KV. See the [K3 measurements](benchmarks/results/v1.30/README.md).
 
 - Verify greedy drafts with compact KV on supported dense and hybrid models. Prefer longer matches for repeated text. See the [K3 results](benchmarks/results/v1.23/README.md).

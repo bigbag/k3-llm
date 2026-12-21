@@ -1,0 +1,23 @@
+ggml-spacemit: num_cores=8, core_ids=8,9,10,11,12,13,14,15, arch_id=0xa064, vlen=128, shared_mem=393216, use_ime1=0, use_ime2=1
+SPACEMIT_PERFER_CORE_ID is set, perferred core ids: 8,9,10,11,12,13,14,15
+CPU_RISCV64_SPACEMIT: tcm is available, blk_size: 393216, blk_num: 8, is_fake_tcm: 0
+CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 8, perfer_core_arch_id: a064, exclude_main_thread: 0, use_ime1: 0, use_ime2: 1, mem_backend: HPAGE, cpu_mask: ff00, aicpu_id_offset: 8
+SPACEMIT0 weights=1431688320 state=234368640 bytes kv=compact
+executor load=1.706s
+span=4096 trial=0 ms=753.994 winner=220
+span=4096 trial=1 ms=727.665 winner=220
+span=4096 trial=2 ms=726.372 winner=220
+span=4096 trial=3 ms=727.101 winner=220
+span=8192 trial=0 ms=764.907 winner=220
+span=8192 trial=1 ms=764.562 winner=220
+span=8192 trial=2 ms=765.490 winner=220
+span=8192 trial=3 ms=765.596 winner=220
+span=16384 trial=0 ms=842.079 winner=220
+span=16384 trial=1 ms=842.308 winner=220
+span=16384 trial=2 ms=841.278 winner=220
+span=16384 trial=3 ms=842.364 winner=220
+span=32768 trial=0 ms=994.441 winner=220
+span=32768 trial=1 ms=994.577 winner=220
+span=32768 trial=2 ms=995.968 winner=220
+span=32768 trial=3 ms=994.003 winner=220
+device scratch=26368256 bytes

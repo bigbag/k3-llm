@@ -1,5 +1,31 @@
 # k3-llm plan for SpacemiT K3 with 32 GiB
 
+## v1.31–v1.37 — first reads and generation
+
+**Status: all seven steps and the [SDK table update](README.md#k3-llm-vs-llamacpp-spacemit0) complete.** Use `962028a` on an isolated K3. Do not publish or change services. Stop on memory errors. Require at least 5% less time outside variation, no unexplained regressions over 3%, and exact results for unchanged arithmetic. Use three trials after warm-up. Separate changes in precision.
+
+1. Profile prefill operations at 4K through 32K. Separate synthetic depth from document reads.
+2. Test Flash Attention scheduling in IME2 and TCM.
+3. Compare adaptive prefill batches against 128 rows.
+4. Test a K3 Q4/Q6 weight layout.
+5. Test a smaller draft model and include the cost of misses.
+6. Save compact KV across restarts. Verify the prefix and the continuation.
+7. Compare with v1.30 and SPACEMIT0. Check memory, replay and worker flows. Record results and stop.
+
+v1.31 complete. Compact attention rose from 5.0% to 28.2% in the [split profile](benchmarks/results/v1.37/data/original.depth). Test full-tile probability packing and panel-major QK.
+
+v1.32 complete. Reject [panel-major QK](benchmarks/results/v1.37/data/flash.depth). Less than 1% saved with identical logits.
+
+v1.33 complete. Reject [M64](benchmarks/results/v1.37/data/adaptive.depth) at 16K and 32K. It took longer and changed logits. Keep M128.
+
+v1.34 complete. Reject separate Q4 metadata and per-tile Q6 bit planes. The [prototype](benchmarks/results/v1.37/data/panels.greedy) needed 456 MB more and reduced TG16 from 19.09 to 18.21 tokens/s.
+
+v1.35 complete. Reject [Qwen 0.8B drafts](benchmarks/results/v1.37/data/dual.sustained.csv). Prose saved 3.06%. Python took 1.35% longer. Test compact snapshots with the live ring and both packed planes.
+
+v1.36 complete. Keep optional [compact snapshots](benchmarks/results/v1.37/data/compact.restart). A restart took 6.00 instead of 9.61 seconds. All 67 rows of [continuation logits](benchmarks/results/v1.37/data/exact.sha) matched after a split ring restore.
+
+v1.37 complete. Qwen greedy TG16 reached 19.11 tokens/s against 19.09 on v1.30 and 16.05 on SPACEMIT0. The [checks](benchmarks/results/v1.37/README.md#integration-checks) cover replay, SDK logits, worker requests and memory. The five-model comparison used the v1.16 method. All final tokens matched at both lengths. Stop here.
+
 ## v1.24–v1.30 — reuse and generation
 
 **Status: all seven steps complete.** See the [results and limits](benchmarks/results/v1.30/README.md). Compare with `d81d5ee` on an isolated K3. Use the same 5% time and 3% regression gates, three trials after warm-up, exact output for unchanged arithmetic and separate precision experiments. Stop on memory errors. Do not publish or change services.
@@ -97,7 +123,7 @@ v1.16 complete. The first restore failed because an unbraced assertion captured 
 
 Step 6: repeat `reference` and `bench` at 512 slots. Report the median of three PP256 and TG16 rates after warm-up. Keep the original exclusion of token selection. Do not substitute the separate greedy comparison.
 
-Step 6 complete. Replaced the README table with the [five measured pairs](README.md#v116-against-the-sdk). All final tokens matched. The SDK check, replay, worker flows, sampling and memory probes passed. Stop here.
+Step 6 complete. Replaced the README table with the [five measured pairs](benchmarks/results/v1.16/README.md#sdk-throughput). All final tokens matched. The SDK check, replay, worker flows, sampling and memory probes passed. Stop here.
 
 ## Integration audit — K3 optimization
 

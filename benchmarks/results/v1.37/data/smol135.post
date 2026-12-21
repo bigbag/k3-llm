@@ -1,0 +1,9 @@
+A100 workers=4 MiB=2048 GB/s=29.52 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=coupling
+A100 workers=4 MiB=2048 GB/s=30.27 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=stress
+A100 workers=4 MiB=2048 GB/s=30.26 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=activation
+A100 workers=6 MiB=2048 GB/s=28.04 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=coupling
+A100 workers=6 MiB=2048 GB/s=28.24 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=stress
+A100 workers=6 MiB=2048 GB/s=28.22 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=activation
+A100 workers=8 MiB=2048 GB/s=23.30 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=coupling
+A100 workers=8 MiB=2048 GB/s=23.38 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=stress
+A100 workers=8 MiB=2048 GB/s=23.40 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=activation

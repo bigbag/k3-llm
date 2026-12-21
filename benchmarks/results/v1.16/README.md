@@ -41,7 +41,7 @@ The temporary variants are not runtime options. The logs record the tests, not t
 
 ## SDK throughput
 
-Use the [current comparison](../../../README.md#v116-against-the-sdk). For each model, run the following commands in order. Use `smol135`, `qwen2`, `lfm3`, `lfm8` and `cpm15`. Leave NextN and KV overrides unset.
+See the [v1.16 logs](data/) and the [updated comparison](../../../README.md#k3-llm-vs-llamacpp-spacemit0). For each model, run the following commands in order. Use `smol135`, `qwen2`, `lfm3`, `lfm8` and `cpm15`. Leave NextN and KV overrides unset.
 
 ```bash
 taskset -c 0-7 ./k3.sh reference qwen2 512

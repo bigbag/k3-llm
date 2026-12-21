@@ -1,0 +1,159 @@
+ggml-spacemit: num_cores=8, core_ids=8,9,10,11,12,13,14,15, arch_id=0xa064, vlen=128, shared_mem=393216, use_ime1=0, use_ime2=1
+SPACEMIT_PERFER_CORE_ID is set, perferred core ids: 8,9,10,11,12,13,14,15
+CPU_RISCV64_SPACEMIT: tcm is available, blk_size: 393216, blk_num: 8, is_fake_tcm: 0
+CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 8, perfer_core_arch_id: a064, exclude_main_thread: 0, use_ime1: 0, use_ime2: 1, mem_backend: HPAGE, cpu_mask: ff00, aicpu_id_offset: 8
+SPACEMIT0 weights=1431688320 state=234368640 bytes kv=compact
+executor load=1.705s
+span=4096 trial=0 ms=759.801 winner=220
+span=4096 trial=1 ms=731.713 winner=220
+span=4096 trial=2 ms=732.394 winner=220
+span=4096 trial=3 ms=730.466 winner=220
+op 4096 ADD 66 68.83
+op 4096 CONCAT 18 287.43
+op 4096 CONT 6 11.87
+op 4096 CPY 36 46.73
+op 4096 GATED_DELTA_NET 18 219.50
+op 4096 GQA+MUL_MAT:leaf_118 (reshaped) 1 29.29
+op 4096 GQA+MUL_MAT:leaf_181 (reshaped) 1 29.03
+op 4096 GQA+MUL_MAT:leaf_244 (reshaped) 1 29.14
+op 4096 GQA+MUL_MAT:leaf_307 (reshaped) 1 29.30
+op 4096 GQA+MUL_MAT:leaf_370 (reshaped) 1 29.21
+op 4096 GQA+MUL_MAT:leaf_54 (reshaped) 1 29.40
+op 4096 MUL 115 53.77
+op 4096 MUL_MAT:attn_gate.weight 18 175.41
+op 4096 MUL_MAT:attn_k.weight 6 16.88
+op 4096 MUL_MAT:attn_output.weight 6 27.46
+op 4096 MUL_MAT:attn_q.weight 6 65.98
+op 4096 MUL_MAT:attn_qkv.weight 18 302.23
+op 4096 MUL_MAT:attn_v.weight 6 13.96
+op 4096 MUL_MAT:ffn_down.weight 24 470.69
+op 4096 MUL_MAT:ffn_gate.weight 24 336.29
+op 4096 MUL_MAT:ffn_up.weight 24 334.61
+op 4096 MUL_MAT:ssm_alpha.weight 18 36.07
+op 4096 MUL_MAT:ssm_beta.weight 18 32.27
+op 4096 MUL_MAT:ssm_out.weight 18 139.40
+op 4096 MUL_MAT:token_embd.weight 1 119.12
+op 4096 RMS_NORM 115 131.86
+op 4096 ROPE 12 22.40
+op 4096 SCALE 36 13.72
+op 4096 SET_ROWS 12 4.62
+op 4096 SIGMOID 24 10.71
+op 4096 SILU 36 79.13
+op 4096 SOFTPLUS 18 3.95
+op 4096 SSM_CONV 18 166.64
+op 4096 SWIGLU 24 126.02
+span=8192 trial=0 ms=768.962 winner=220
+span=8192 trial=1 ms=769.619 winner=220
+span=8192 trial=2 ms=769.281 winner=220
+span=8192 trial=3 ms=769.383 winner=220
+op 8192 ADD 66 68.85
+op 8192 CONCAT 18 289.40
+op 8192 CONT 6 11.53
+op 8192 CPY 36 44.96
+op 8192 GATED_DELTA_NET 18 216.63
+op 8192 GQA+MUL_MAT:leaf_118 (reshaped) 1 56.35
+op 8192 GQA+MUL_MAT:leaf_181 (reshaped) 1 55.86
+op 8192 GQA+MUL_MAT:leaf_244 (reshaped) 1 55.76
+op 8192 GQA+MUL_MAT:leaf_307 (reshaped) 1 56.45
+op 8192 GQA+MUL_MAT:leaf_370 (reshaped) 1 56.10
+op 8192 GQA+MUL_MAT:leaf_54 (reshaped) 1 56.39
+op 8192 MUL 115 55.20
+op 8192 MUL_MAT:attn_gate.weight 18 176.02
+op 8192 MUL_MAT:attn_k.weight 6 17.11
+op 8192 MUL_MAT:attn_output.weight 6 28.20
+op 8192 MUL_MAT:attn_q.weight 6 64.93
+op 8192 MUL_MAT:attn_qkv.weight 18 303.55
+op 8192 MUL_MAT:attn_v.weight 6 13.98
+op 8192 MUL_MAT:ffn_down.weight 24 469.09
+op 8192 MUL_MAT:ffn_gate.weight 24 335.84
+op 8192 MUL_MAT:ffn_up.weight 24 335.23
+op 8192 MUL_MAT:ssm_alpha.weight 18 36.41
+op 8192 MUL_MAT:ssm_beta.weight 18 32.35
+op 8192 MUL_MAT:ssm_out.weight 18 140.30
+op 8192 MUL_MAT:token_embd.weight 1 121.31
+op 8192 RMS_NORM 115 132.77
+op 8192 ROPE 12 22.69
+op 8192 SCALE 36 13.83
+op 8192 SET_ROWS 12 4.93
+op 8192 SIGMOID 24 10.65
+op 8192 SILU 36 79.17
+op 8192 SOFTPLUS 18 4.00
+op 8192 SSM_CONV 18 166.97
+op 8192 SWIGLU 24 125.42
+span=16384 trial=0 ms=845.014 winner=220
+span=16384 trial=1 ms=844.582 winner=220
+span=16384 trial=2 ms=845.230 winner=220
+span=16384 trial=3 ms=845.421 winner=220
+op 16384 ADD 66 68.92
+op 16384 CONCAT 18 289.39
+op 16384 CONT 6 11.86
+op 16384 CPY 36 46.05
+op 16384 GATED_DELTA_NET 18 217.02
+op 16384 GQA+MUL_MAT:leaf_118 (reshaped) 1 110.37
+op 16384 GQA+MUL_MAT:leaf_181 (reshaped) 1 108.89
+op 16384 GQA+MUL_MAT:leaf_244 (reshaped) 1 109.55
+op 16384 GQA+MUL_MAT:leaf_307 (reshaped) 1 110.59
+op 16384 GQA+MUL_MAT:leaf_370 (reshaped) 1 109.77
+op 16384 GQA+MUL_MAT:leaf_54 (reshaped) 1 110.51
+op 16384 MUL 115 52.93
+op 16384 MUL_MAT:attn_gate.weight 18 175.37
+op 16384 MUL_MAT:attn_k.weight 6 16.87
+op 16384 MUL_MAT:attn_output.weight 6 28.43
+op 16384 MUL_MAT:attn_q.weight 6 64.54
+op 16384 MUL_MAT:attn_qkv.weight 18 301.88
+op 16384 MUL_MAT:attn_v.weight 6 13.91
+op 16384 MUL_MAT:ffn_down.weight 24 470.03
+op 16384 MUL_MAT:ffn_gate.weight 24 336.73
+op 16384 MUL_MAT:ffn_up.weight 24 333.79
+op 16384 MUL_MAT:ssm_alpha.weight 18 36.59
+op 16384 MUL_MAT:ssm_beta.weight 18 33.16
+op 16384 MUL_MAT:ssm_out.weight 18 140.27
+op 16384 MUL_MAT:token_embd.weight 1 119.08
+op 16384 RMS_NORM 115 133.93
+op 16384 ROPE 12 22.84
+op 16384 SCALE 36 13.96
+op 16384 SET_ROWS 12 5.27
+op 16384 SIGMOID 24 11.11
+op 16384 SILU 36 78.80
+op 16384 SOFTPLUS 18 3.97
+op 16384 SSM_CONV 18 166.44
+op 16384 SWIGLU 24 125.03
+span=32768 trial=0 ms=995.691 winner=220
+span=32768 trial=1 ms=996.897 winner=220
+span=32768 trial=2 ms=996.651 winner=220
+span=32768 trial=3 ms=996.262 winner=220
+op 32768 ADD 66 69.69
+op 32768 CONCAT 18 290.04
+op 32768 CONT 6 12.17
+op 32768 CPY 36 45.62
+op 32768 GATED_DELTA_NET 18 217.17
+op 32768 GQA+MUL_MAT:leaf_118 (reshaped) 1 218.29
+op 32768 GQA+MUL_MAT:leaf_181 (reshaped) 1 215.63
+op 32768 GQA+MUL_MAT:leaf_244 (reshaped) 1 217.23
+op 32768 GQA+MUL_MAT:leaf_307 (reshaped) 1 218.78
+op 32768 GQA+MUL_MAT:leaf_370 (reshaped) 1 217.58
+op 32768 GQA+MUL_MAT:leaf_54 (reshaped) 1 218.78
+op 32768 MUL 115 53.06
+op 32768 MUL_MAT:attn_gate.weight 18 176.15
+op 32768 MUL_MAT:attn_k.weight 6 16.60
+op 32768 MUL_MAT:attn_output.weight 6 28.21
+op 32768 MUL_MAT:attn_q.weight 6 64.05
+op 32768 MUL_MAT:attn_qkv.weight 18 302.48
+op 32768 MUL_MAT:attn_v.weight 6 13.98
+op 32768 MUL_MAT:ffn_down.weight 24 469.67
+op 32768 MUL_MAT:ffn_gate.weight 24 335.43
+op 32768 MUL_MAT:ffn_up.weight 24 335.76
+op 32768 MUL_MAT:ssm_alpha.weight 18 37.09
+op 32768 MUL_MAT:ssm_beta.weight 18 32.32
+op 32768 MUL_MAT:ssm_out.weight 18 140.16
+op 32768 MUL_MAT:token_embd.weight 1 119.80
+op 32768 RMS_NORM 115 132.42
+op 32768 ROPE 12 23.88
+op 32768 SCALE 36 13.61
+op 32768 SET_ROWS 12 4.65
+op 32768 SIGMOID 24 10.65
+op 32768 SILU 36 80.01
+op 32768 SOFTPLUS 18 4.22
+op 32768 SSM_CONV 18 166.57
+op 32768 SWIGLU 24 125.18
+device scratch=26368256 bytes

@@ -1,0 +1,4 @@
+bypass compact 20 {'content': 'Green', 'prompt_tokens': 126, 'completion_tokens': 1, 'finish_reason': 'stop'}
+bypass compact 1700 {'content': 'The key is **green**.', 'prompt_tokens': 8526, 'completion_tokens': 6, 'finish_reason': 'stop'}
+bypass fp16 920 {'content': 'Green', 'prompt_tokens': 4626, 'completion_tokens': 1, 'finish_reason': 'stop'}
+mixed refused

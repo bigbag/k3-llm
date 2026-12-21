@@ -107,7 +107,7 @@ with at least two KV heads throughout. G16 supports 64- and 128-wide heads.
 Context lengths need no tile alignment.
 It saves state memory and can change logits. Eligible dense, hybrid and G16
 MoE models can verify compact drafts. Use K3_NEXTN=1 to try NextN on qwen2.
-K3_PROMPT_DIR selects a private directory for one FP16 text worker snapshot.
+K3_PROMPT_DIR selects a private directory for one FP16 or compact text worker snapshot.
 Use cache_prompt only for trusted input. See docs/server.md before enabling it.
 After build, test-q6 checks direct Q6_K projections on eight A100s against
 dequantized synthetic GGUF blocks without a model. It tests the installed
@@ -434,8 +434,8 @@ case ${1:-} in
                 *) if [[ -v projector[$2] ]]; then set -- worker-vision "$2" "$3"; fi ;;
             esac
             if [[ $1 == worker && -n ${K3_PROMPT_DIR:-} ]]; then
-                [[ ${K3_KV8:-fp16} == fp16 && ${K3_WORKERS:-auto} != x100 ]] ||
-                    { echo 'Disk snapshots require FP16 KV and A100' >&2; exit 2; }
+                [[ ${K3_KV8:-fp16} != 1 && ${K3_WORKERS:-auto} != x100 ]] ||
+                    { echo 'Disk snapshots require FP16 or compact KV and A100' >&2; exit 2; }
                 verify_file "$models/${filename[$2]}" "${digest[$2]}"
                 snapshot_model=${digest[$2]}
             fi
@@ -508,7 +508,7 @@ case ${1:-} in
         fi
         if [[ $1 == worker && -n ${K3_PROMPT_DIR:-} ]]; then
             binary=$(sha256sum < "$exe")
-            export K3_PROMPT_ID="$snapshot_model:${binary%% *}:$3:$workers:${K3_Q41_CORRECT:-}:${K3_Q6_DIRECT:-}:${K3_NEXTN:-}"
+            export K3_PROMPT_ID="$snapshot_model:${binary%% *}:$3:$workers:${K3_KV8:-fp16}:${K3_Q41_CORRECT:-}:${K3_Q6_DIRECT:-}:${K3_NEXTN:-}"
         fi
         exec "$exe" "$@"
         ;;

@@ -1,0 +1,10 @@
+save 9530.02 43794496 {'content': 'Green', 'prompt_tokens': 2026, 'completion_tokens': 1, 'finish_reason': 'stop'}
+0 cold 7596.22 {'content': 'Green', 'prompt_tokens': 2026, 'completion_tokens': 1, 'finish_reason': 'stop'}
+0 restore 4330.85 {'content': 'Green', 'prompt_tokens': 2026, 'completion_tokens': 1, 'finish_reason': 'stop'}
+1 cold 7606.34 {'content': 'Green', 'prompt_tokens': 2026, 'completion_tokens': 1, 'finish_reason': 'stop'}
+1 restore 4335.91 {'content': 'Green', 'prompt_tokens': 2026, 'completion_tokens': 1, 'finish_reason': 'stop'}
+2 cold 7669.82 {'content': 'Green', 'prompt_tokens': 2026, 'completion_tokens': 1, 'finish_reason': 'stop'}
+2 restore 4343.71 {'content': 'Green', 'prompt_tokens': 2026, 'completion_tokens': 1, 'finish_reason': 'stop'}
+3 cold 7569.43 {'content': 'Green', 'prompt_tokens': 2026, 'completion_tokens': 1, 'finish_reason': 'stop'}
+3 restore 4322.06 {'content': 'Green', 'prompt_tokens': 2026, 'completion_tokens': 1, 'finish_reason': 'stop'}
+Corruption, context, prefix and KV mode misses OK

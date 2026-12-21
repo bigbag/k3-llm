@@ -1,0 +1,10 @@
+save 11510.57 34409536 {'content': 'The key is green.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n', 'prompt_tokens': 2138, 'completion_tokens': 48, 'finish_reason': 'length'}
+0 cold 9613.35 {'content': 'The key is green.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n', 'prompt_tokens': 2138, 'completion_tokens': 48, 'finish_reason': 'length'}
+0 restore 6012.04 {'content': 'The key is green.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n', 'prompt_tokens': 2138, 'completion_tokens': 48, 'finish_reason': 'length'}
+1 cold 9612.86 {'content': 'The key is green.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n', 'prompt_tokens': 2138, 'completion_tokens': 48, 'finish_reason': 'length'}
+1 restore 6017.13 {'content': 'The key is green.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n', 'prompt_tokens': 2138, 'completion_tokens': 48, 'finish_reason': 'length'}
+2 cold 9599.75 {'content': 'The key is green.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n', 'prompt_tokens': 2138, 'completion_tokens': 48, 'finish_reason': 'length'}
+2 restore 6001.58 {'content': 'The key is green.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n', 'prompt_tokens': 2138, 'completion_tokens': 48, 'finish_reason': 'length'}
+3 cold 9656.53 {'content': 'The key is green.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n', 'prompt_tokens': 2138, 'completion_tokens': 48, 'finish_reason': 'length'}
+3 restore 6003.43 {'content': 'The key is green.\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n', 'prompt_tokens': 2138, 'completion_tokens': 48, 'finish_reason': 'length'}
+Corruption, context, prefix and KV mode misses OK

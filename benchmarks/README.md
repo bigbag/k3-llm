@@ -1,10 +1,14 @@
 # k3-llm benchmarks — K3 with 32 GiB
 
+See the [latest five-model comparison](../README.md#k3-llm-vs-llamacpp-spacemit0) for k3-llm and llama.cpp SPACEMIT0.
+
+See [v1.31–v1.37](results/v1.37/README.md) for compact worker restarts, deep prefill, weight layouts and a separate draft model.
+
 See [v1.24–v1.30](results/v1.30/README.md) for shorter follow-ups, FP16 worker restarts, MoE verification and the limits of four-bit activation tests.
 
 See [v1.17–v1.23](results/v1.23/README.md) for compact draft verification, repeated records, greedy SDK comparisons, memory traffic, MoE and deep prefill.
 
-See [v1.12–v1.16](results/v1.16/README.md) for compact prompt reuse, NextN coverage, rejected kernel changes and the [current five-model comparison](../README.md#v116-against-the-sdk) without token selection.
+See [v1.12–v1.16](results/v1.16/README.md) for compact prompt reuse, NextN coverage, rejected kernel changes and the original five-model comparison without token selection.
 
 See the [integration audit](results/integration/README.md) for six greedy comparisons with SPACEMIT0, NextN on and off, and cached requests with 32000 reused tokens.
 

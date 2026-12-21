@@ -50,14 +50,16 @@ Set `cache_prompt: true` for adjacent requests from a single trusted client. Alw
 - Text: the worker keeps up to two checkpoints on one prefix. It saves state after the last complete intermediate batch of 128 tokens. If a request extends this prefix, the shorter checkpoint stays available. A shorter request can return to it without reading the whole document again. The worker uses the longest exact match and discards later state on rewind. An image request or a text request without caching clears both checkpoints. FP16 and compact KV support this cache. In-place mixed KV (`K3_KV8=1`) and a sliding ring bypass it.
 - Images: the worker keeps at most two embeddings of up to 1 MiB each. The key is the SHA-256 of the image file bytes. Images that produce multiple chunks bypass the cache. Omit the flag or set it to `false` to bypass image lookup and insertion without erasing previous images.
 
-**Optional disk snapshot.** For a text worker with FP16 KV and no sliding window, create a private directory and set `K3_PROMPT_DIR` before launch. Use one directory per worker. This option is off by default.
+**Optional disk snapshot.** For an A100 text worker with FP16 or compact KV and no sliding window, create a private directory and set `K3_PROMPT_DIR` before launch. Use one directory per worker. This option is off by default.
 
 ```bash
 mkdir -m 700 "$HOME/k3-private"
 K3_PROMPT_DIR="$HOME/k3-private" K3_WORKERS=8 K3_KV8=fp16 ./k3.sh server qwen2 --ctx-size 4096
 ```
 
-On a memory miss with `cache_prompt: true`, the worker can save or restore one intermediate prefix of at least 1024 tokens. The batch boundary and prefix tokens must match exactly. Startup verifies the catalog GGUF. Changing the executable, context, worker count or projection settings invalidates the snapshot. A checksum failure causes a cold read. Check stderr for `prompt restored=`. A new snapshot replaces the previous one. Snapshots over 64 MiB are skipped.
+For compact KV, replace `K3_KV8=fp16` with `K3_KV8=compact`. Use the same mode on restart. Compact KV can change the answer relative to FP16.
+
+On a memory miss with `cache_prompt: true`, the worker can save or restore one intermediate prefix of at least 1024 tokens. The batch boundary and prefix tokens must match exactly. Startup verifies the catalog GGUF. Changing the executable, context, KV mode, worker count or projection settings invalidates the snapshot. A checksum failure causes a cold read. Check stderr for `prompt restored=`. A new snapshot replaces the previous one. Snapshots over 64 MiB are skipped.
 
 Treat this file like the input document. It is not encrypted or authenticated. Use only a trusted directory and the pinned SDK. Do not share files between users. Stopping the worker and omitting `cache_prompt` do not erase the file. To clear it, stop the worker and delete `prefix.k3` and any `prefix.k3.tmp` left after interruption.
 

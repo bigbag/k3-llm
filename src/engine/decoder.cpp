@@ -2359,10 +2359,21 @@ std::span<const llama_token> Decoder::prepare_prompt(std::span<const llama_token
     }
     // Compact prefill retires tiles at the first position of each M128.
     // The INT8 prefix stays immutable, but later turns can wrap the FP16 ring.
+    auto frontier = [](int end) { return kv8::cold_rows(end - batch + 1); };
+    auto live_ring = [&](const Memory & layer, int end, auto transfer) {
+        const int first = frontier(end), rows = end - first;
+        const int at = first % kv8::ring_rows;
+        const int part = std::min(rows, kv8::ring_rows - at);
+        for (auto t : {layer.k, layer.v}) {
+            for (int h = 0; h < t->ne[2]; ++h) {
+                transfer(t, h * t->nb[2] + at * t->nb[1], part * t->nb[1]);
+                if (part < rows) transfer(t, h * t->nb[2], (rows - part) * t->nb[1]);
+            }
+        }
+    };
     auto checkpoint = [&](bool save, int end) {
         auto & slot = s.latest;
-        const int first = kv8::cold_rows(end - batch + 1);
-        const int rows = end - first;
+        const int first = frontier(end), rows = end - first;
         if (save) {
             size_t size = 0;
             for (const auto & layer : m.mem) {
@@ -2389,14 +2400,7 @@ std::span<const llama_token> Decoder::prepare_prompt(std::span<const llama_token
             } else {
                 ggml_backend_tensor_set(layer.packed, &first, 0, sizeof(first));
             }
-            for (auto t : {layer.k, layer.v}) {
-                const int at = first % kv8::ring_rows;
-                const int part = std::min(rows, kv8::ring_rows - at);
-                for (int h = 0; h < t->ne[2]; ++h) {
-                    transfer(t, h * t->nb[2] + at * t->nb[1], part * t->nb[1]);
-                    if (part < rows) transfer(t, h * t->nb[2], (rows - part) * t->nb[1]);
-                }
-            }
+            live_ring(layer, end, transfer);
         }
     };
     // Both snapshots share the same immutable KV prefix. Once we rewind,
@@ -2417,12 +2421,28 @@ std::span<const llama_token> Decoder::prepare_prompt(std::span<const llama_token
     if (boundary > s.latest.end) {
         const auto id = std::getenv("K3_PROMPT_ID");
         const auto dir = id ? std::getenv("K3_PROMPT_DIR") : nullptr;
-        if (dir && boundary >= 1024 && !m.mixed_kv && !m.sliding_window && !s.latest.end) {
-            // A cold FP16 prefix is in token order. Save only initialized
-            // rows, never padding, scratch, or the final request batch.
+        if (dir && boundary >= 1024 && !m.sliding_window && !s.latest.end) {
+            // Only initialized data belongs on disk. Derive both plane offsets
+            // and the live ring range from the model and the matched prefix.
+            const int first = frontier(int(boundary));
             auto walk = [&](auto visit) {
                 for (const auto & layer : m.mem) {
                     for (auto t : {layer.conv, layer.delta}) if (t) visit(t->data, ggml_nbytes(t));
+                    if (auto prefix = layer.prefix) {
+                        const size_t k = kv8::packed_bytes(m.dim, true);
+                        const size_t v = kv8::packed_bytes(m.dim, false);
+                        const size_t capacity_tiles = prefix->nb[1] / (k + v);
+                        const size_t tiles = first / 64;
+                        for (int h = 0; h < prefix->ne[1]; ++h) {
+                            auto base = static_cast<char *>(prefix->data) + h * prefix->nb[1];
+                            visit(base, tiles * k);
+                            visit(base + capacity_tiles * k, tiles * v);
+                        }
+                        live_ring(layer, int(boundary), [&](Tensor t, size_t offset, size_t n) {
+                            visit(static_cast<char *>(t->data) + offset, n);
+                        });
+                        continue;
+                    }
                     for (auto t : {layer.k, layer.v}) if (t)
                         for (int h = 0; h < t->ne[2]; ++h)
                             visit(static_cast<char *>(t->data) + h * t->nb[2], boundary * t->nb[1]);
@@ -2433,11 +2453,13 @@ std::span<const llama_token> Decoder::prepare_prompt(std::span<const llama_token
             Snapshot snapshot(dir, id, tokens.first(boundary), bytes);
             m.check_kv(int(boundary));
             if (snapshot.restore(walk)) {
+                for (const auto & layer : m.mem)
+                    if (layer.prefix) ggml_backend_tensor_set(layer.packed, &first, 0, sizeof(first));
                 s.used = s.next_pos = int(boundary);
                 fprintf(stderr, "prompt restored=%zu\n", boundary);
             } else {
                 append(tokens.first(boundary), false);
-                m.unpack_keys();
+                if (!m.ring_kv) m.unpack_keys();
                 snapshot.save(walk);
             }
         } else {

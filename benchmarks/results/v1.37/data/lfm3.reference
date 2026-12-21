@@ -1,0 +1,17 @@
+ggml-spacemit: num_cores=8, core_ids=8,9,10,11,12,13,14,15, arch_id=0xa064, vlen=128, shared_mem=393216, use_ime1=0, use_ime2=1
+SPACEMIT_PERFER_CORE_ID is set, perferred core ids: 8,9,10,11,12,13,14,15
+CPU_RISCV64_SPACEMIT: tcm is available, blk_size: 393216, blk_num: 8, is_fake_tcm: 0
+CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 8, perfer_core_arch_id: a064, exclude_main_thread: 0, use_ime1: 0, use_ime2: 1, mem_backend: HPAGE, cpu_mask: ff00, aicpu_id_offset: 8
+......................................................................
+llama_kv_cache_iswa: using full-size SWA cache (ref: https://github.com/ggml-org/llama.cpp/pull/13194#issuecomment-2868343055)
+reference load=22.217s
+run=0 pp128=368.75 tg16=18.48 next=229
+run=1 pp128=382.07 tg16=18.44 next=229
+run=2 pp128=379.87 tg16=18.45 next=229
+run=3 pp128=381.18 tg16=18.44 next=229
+pp128=381.04 tg16=18.44 peak_KiB=1552892 replay_drift=0/3
+run=0 pp256=386.14 tg16=18.23 next=3321
+run=1 pp256=386.27 tg16=18.23 next=3321
+run=2 pp256=385.08 tg16=18.23 next=3321
+run=3 pp256=386.17 tg16=18.23 next=3321
+pp256=385.84 tg16=18.23 peak_KiB=1552892 replay_drift=0/3
