@@ -1,5 +1,86 @@
 # k3-llm plan for SpacemiT K3 with 32 GiB
 
+## v1.3 — K3 execution paths
+
+**Status: Step 8 complete. The local v1.3 cycle is closed.** See the [measurements and limits](benchmarks/results/v1.3/README.md). Keep only the extended draft lookup. The local v1.2 worker was the control. Do not publish, start services or change board settings.
+
+1. Compare direct RVV reads, serial DMA and double buffering. Check address restrictions.
+2. Test dense projection scheduling and measure the greedy head separately from full logits.
+3. Test MoE scheduling on routed weights. Check a second model before changing the default.
+4. Check MTP compatibility and measure draft selection on repeated and ordinary text.
+5. Measure the cost of restoring packed keys and test a long follow-up.
+6. Test a dominant vision operation and measure complete requests.
+7. Measure X100 work in parallel with A100 work. Check contention.
+8. Compare with v1.2 and the pinned llama.cpp SPACEMIT0. Check the combined worker. Record limits and stop.
+
+Record the hypothesis before each step. Reject unsupported paths and changes that fail a short test. For acceptance, require at least three timed trials after warm-up, at least 5% lower target latency outside variation, no unrelated slowdown above 3% outside variation and unchanged results. Compare logits for retained kernels and answers, counts and stops for generation. Do not infer model speed from a microbenchmark.
+
+Step 1: test whether DMA can hide transfer time during a vector checksum. SPINE 0.7.5 requires MMZ and local TCM, not ordinary heap buffers. Do not send model pointers to DMA.
+
+Step 1 complete. [MMZ](benchmarks/results/v1.3/data/dma) succeeded at 4 MiB after larger allocations failed. Direct reads, serial DMA and double buffering gave 20.09, 10.36 and 10.21 GB/s. Reject staging. The SDK uses host pages for model weights.
+
+Step 2: test three readers instead of four for dense streams, then longer Q4 gate and up runs. Measure Qwen PP256 and TG16 with full logits and greedy selection. Compare final vectors and all greedy choices.
+
+Step 2 complete. Reject both schedules. Full TG16 was 17.78, 17.22 and 17.73 tokens/s for control, three readers and 16-panel Q4 runs. Greedy gave 19.17, 18.97 and 19.14. The output vectors matched.
+
+Step 3: split even single-token Q4_K routes into two teams of four. Keep SDK barriers uniform. Compare TG16 and final logits with the original eight-way N split on LFM2 MoE and MiniCPM5.
+
+Step 3 complete. Reject two teams. LFM2 (four routes) fell from 23.59 to 23.51 tokens/s. MiniCPM5 (16 routes) fell from 14.15 to 14.04. Final vectors matched.
+
+Step 4: check the NextN graph contract against the Qwen worker. Test a four-token match beyond the recent 256 tokens. Limit the search to 8192 tokens and stop distant lookup after two misses on verification. Compare distant and local copy, ordinary answers and JSON with v1.2.
+
+Step 4: keep adaptive lookup. Distant copy fell from 3550 to 2325 ms with the same 48-token truncated answer. Qwen2 has one NextN layer. The SDK graph needs the hidden state before the final norm and a separate attention cache. The worker skips that layer and returns only logits or winners. MTP is not a drop-in draft source. No MTP speed claim.
+
+Step 5: Qwen2 G4 D256 bypasses key packing with eight workers. Measure restore time on a real follow-up with eight and four workers. In the four-worker case, test retaining complete FP16 tiles before the checkpoint. Let the SDK fallback restore them when necessary.
+
+Step 5 complete. Reject tile retention. At 4047 tokens, four workers took 519 ms to answer, or 512 ms with retention. Eight workers took 352 ms without packed keys.
+
+Step 6: test four rows per PV group instead of six to reduce register pressure on D72. Compare embeddings and complete MiniCPM-V requests with the original schedule.
+
+Step 6 complete. Reject PV4. Embeddings matched, but new frames took 1150 ms in both builds.
+
+Step 7: measure whether X100 can prepare a second large inline PNG during A100 vision inference. Compare serial and concurrent work. Check the first reply and the decoded bytes. The server already validates requests before the worker lock.
+
+Step 7 complete. Preparing the next PNG in parallel reduced median total time from 1183 to 1181 ms. Keep the current server.
+
+Step 8: confirm the distant copy gain in the final worker against v1.2. Expect no change in forced decode. Compare Qwen with the pinned SDK on the same forced tokens. Check worker flows and memory.
+
+Step 8 complete. The final worker reduced distant copy time by 34.5%. The other request medians changed by less than 1%. Forced decode stayed near 17.7 tokens/s versus 16.14 for the SDK. All four worker flows and nine final memory probes passed. Stop here.
+
+## v1.2 — use the K3 efficiently
+
+**Status: Step 5 complete. The local v1.2 cycle is closed.** See the [results and limits](benchmarks/results/v1.2/README.md). Start from `82fd37b`. Work locally and in an isolated K3 directory. Do not publish, change services or adjust board settings. Use uv for Python. Run one board workload at a time.
+
+1. Profile the baseline. Compare checked memory reads, local scratch traffic, operation groups and unsplit decode. Separate instrumentation cost from request time. Use the pinned SPACEMIT0 reference.
+2. Plan and test exact text continuation in the worker. Compare a complete conversation with cold requests. Check changes to history and request isolation.
+3. Plan and test generation changes. Measure prompt lookup on repetitive and ordinary text and grammar selection on strict JSON. Keep only changes with a measured benefit.
+4. Use the profile to select hardware changes. Test the dominant costs first. Compare complete workloads, not just isolated instructions.
+5. Check the retained changes together. Record raw results, failed trials and remaining limits. Stop after this review.
+
+Before each step, record its hypothesis and controls. For a speed change, require at least 5% lower median target latency outside run variation after warm-up. Use at least three trials. Reject an unrelated slowdown above 3% outside variation. Compare answers, token counts and stops. Check logits for kernel changes. Do not trade accuracy for speed. Stop on memory errors. A speed target is not evidence of hardware saturation.
+
+Step 1 hypothesis: decode time depends on weight traffic and synchronization. Use short profiles for Qwen3.5, LFM3, LFM2 MoE, MiniCPM5 and MiniCPM-V. Measure scaling on a representative model. Do not infer DRAM bandwidth from model file size.
+
+Step 1 complete. See [raw profiles and rates](benchmarks/results/v1.2/data/). Qwen decode scaled poorly from four to eight workers. Prefill scaled well.
+
+Step 2 hypothesis: a checkpoint at the last complete intermediate M128 batch avoids most repeated prefill without changing batch arithmetic. Compare warm and cold follow-ups, edits, short requests and a disabled cache. Only reuse exact token prefixes. Exclude destructive KV formats.
+
+Step 2 complete. Keep the checkpoint. With 384 cached tokens, median follow-up time fell from 1322 to 282 ms on [Qwen](benchmarks/results/v1.2/data/qwen2.prefix.csv) and from 1278 to 548 ms on [LFM3](benchmarks/results/v1.2/data/lfm3.prefix.csv). LFM3 hit the eight-token cap; this is not a quality result.
+
+Step 3 hypothesis: use the existing verified draft on repeated text. On a grammar rejection, try exact high scores in order before the full scan. Compare copied prose, ordinary generation and a constrained object with the [control](benchmarks/results/v1.2/data/gen.base.csv). Check MiniCPM-V scene JSON separately.
+
+Step 3 complete. Keep both changes. [Text](benchmarks/results/v1.2/data/gen.opt.csv) and [vision](benchmarks/results/v1.2/data/vision.opt.csv) returned the same answers, usage and stops as the controls. Copy time fell from 2274 to 1269 ms. JSON fell from 1552 to 1057 ms for Qwen and from 2145 to 1787 ms for MiniCPM-V.
+
+Step 4 hypothesis: fewer simultaneous weight streams can improve decode. Check four versus eight workers for routed LFM2. Test six instead of four readers inside large dense FFN projections while retaining all eight for prefill. Use the same forced tokens, compare complete PP256 and TG16 and reject small gains. Do not modify SDK synchronization.
+
+Step 4 results so far: reject the four-worker MoE configuration and the six-reader FFN change. Both reduced decode throughput. Next, profile the MiniCPM-V encoder with the MTMD callback. Check the cost of the unsupported CONCAT before changing dispatch. Select a dominant operation only. Compare new image requests and verify the output.
+
+The [split encoder](benchmarks/results/v1.2/data/encoder) spent 426 ms on projections, 294 ms on custom attention and 2.5 ms on CONCAT. Test K32-aligned slices for large Q8 projections. Keep all local M8 tiles in scratch for each slice to avoid streaming the same weights for each batch. Compare the complete new-image request against step 3.
+
+Step 4 complete. Reject [K slicing](benchmarks/results/v1.2/data/vision.slice.csv). The median time for a new image was 1144 ms instead of 1142 ms. No hardware change met the threshold.
+
+Step 5 hypothesis: all three worker changes can run together without changing answers or stops. Test the portable checks, K3 flows, warm and cold follow-ups, sampling and the SDK vision comparison. Check memory after the runs.
+
 ## v1.1 — persistent inference
 
 **Status: Step 3 complete. The v1.1 optimization cycle is closed.** See the [measurements and limits](benchmarks/results/v1.1/README.md). The server baseline is `93d4d10`. The version number identifies this work cycle, not a published release. The tests used one model at a time on eight A100 cores. They did not start services.

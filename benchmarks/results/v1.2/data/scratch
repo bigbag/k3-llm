@@ -1,0 +1,4 @@
+run=0 local_read_write_GB_s=863.80 barrier_us=0.438
+run=1 local_read_write_GB_s=863.74 barrier_us=0.437
+run=2 local_read_write_GB_s=864.09 barrier_us=0.458
+run=3 local_read_write_GB_s=864.09 barrier_us=0.437

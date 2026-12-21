@@ -133,19 +133,24 @@ struct Reply {
 
 using Draft = std::array<llama_token, Decoder::verify_rows>;
 
-// Match the most recent three-token suffix in a bounded window. Copy the
+enum class Match { None, Recent, Distant };
+
+// Require a fourth matching token outside the recent window. Copy the
 // continuation before appending anything: the history vector can grow.
-bool suggest(Input history, const llama_vocab * vocab, Draft & draft) {
+Match suggest(Input history, const llama_vocab * vocab, Draft & draft, bool extend) {
     const int n = int(history.size());
-    for (int i = n - int(draft.size()); i >= std::max(2, n - 256); --i) {
+    const int first = std::max(2, n - (extend ? 8192 : 256));
+    for (int i = n - int(draft.size()); i >= first; --i) {
         if (history[i] != draft[0] || history[i-1] != history[n-1] || history[i-2] != history[n-2]) continue;
+        const bool distant = i < n - 256;
+        if (distant && (i < 3 || history[i-3] != history[n-3])) continue;
         for (size_t j = 1; j < draft.size(); ++j) {
             draft[j] = history[i+j];
-            if (llama_vocab_is_eog(vocab, draft[j])) return false;
+            if (llama_vocab_is_eog(vocab, draft[j])) return Match::None;
         }
-        return true;
+        return distant ? Match::Distant : Match::Recent;
     }
-    return false;
+    return Match::None;
 }
 
 // A token boundary can split a UTF-8 character. Keep at most three trailing
@@ -202,6 +207,18 @@ public:
             llama_token_data_array probe{&candidate, 1, -1, false};
             llama_sampler_apply(chain.get(), &probe);
             if (std::isfinite(candidate.logit)) return best;
+            // filter retains the exact top k including ties. The SDK greedy
+            // sampler resolves equal scores in vocabulary order.
+            count = sampling::filter(logits, candidates.data());
+            const auto k = std::min(count, sampling::k);
+            std::partial_sort(candidates.begin(), candidates.begin() + k, candidates.begin() + count,
+                              [](const auto & a, const auto & b) {
+                                  return a.logit == b.logit ? a.id < b.id : a.logit > b.logit;
+                              });
+            llama_token_data_array shortlist{candidates.data(), k, -1, true};
+            llama_sampler_apply(chain.get(), &shortlist);
+            if (size_t(shortlist.selected) < shortlist.size && std::isfinite(shortlist.data[shortlist.selected].logit))
+                return shortlist.data[shortlist.selected].id;
             // The grammar can reject every top-k token. Search the whole vocabulary.
             count = logits.size();
             for (size_t i = 0; i < count; ++i) candidates[i] = {llama_token(i), logits[i], 0};
@@ -224,7 +241,7 @@ public:
 
 Reply generate(Decoder & engine, const llama_vocab * vocab, llama_token id, int capacity, int limit,
                ReplyText & text, Tokens * history = nullptr, Sampler * sampler = nullptr) {
-    int generated = 0;
+    int generated = 0, distant_misses = 0;
     auto emit = [&](llama_token token) {
         text.emit(vocab, token);
         if (history) history->push_back(token);
@@ -232,11 +249,13 @@ Reply generate(Decoder & engine, const llama_vocab * vocab, llama_token id, int 
     };
     while (!llama_vocab_is_eog(vocab, id) && engine.position() < capacity && generated < limit) {
         Draft draft{id};
-        bool verify = history && limit - generated >= Decoder::verify_rows && engine.can_verify() &&
-                      suggest(*history, vocab, draft);
+        Match match = Match::None;
+        if (history && limit - generated >= Decoder::verify_rows && engine.can_verify())
+            match = suggest(*history, vocab, draft, distant_misses < 2);
         emit(id);
-        if (verify) {
+        if (match != Match::None) {
             auto verified = engine.verify(draft);
+            if (match == Match::Distant && verified.committed == 1) ++distant_misses;
             for (int i = 1; i < verified.committed; ++i) emit(draft[i]);
             id = verified.next;
         } else {
@@ -864,7 +883,7 @@ void decide(Engine & engine, server_decision_context & protocol, int capacity, B
 }
 
 // The local HTTP process validates the wire format and stages inline images.
-// Only model weights and the projector persist. A request owns its complete history.
+// Every request supplies its complete history, even on a prefix hit.
 void worker(Decoder & engine, const llama_model * model, const char * projector, int capacity) {
     const auto vocab = llama_model_get_vocab(model);
     std::unique_ptr<VisionSession> vision;
@@ -901,11 +920,12 @@ void worker(Decoder & engine, const llama_model * model, const char * projector,
         if (request.contains("schema")) {
             grammar = std::make_unique<Sampler>(vocab, request.at("schema"));
         }
-        engine.reset();
+        Tokens ids;
         Output out;
-        if (has_image) out = vision->prompt(engine, parts, capacity);
-        else {
-            Tokens ids;
+        if (has_image) {
+            engine.reset();
+            out = vision->prompt(engine, parts, capacity);
+        } else {
             if (messages[0].at("role").get<string>() != "system") ids = prefix;
             for (const auto & part : parts) {
                 auto tokens = tokenize(vocab, part.text, part.special);
@@ -913,14 +933,15 @@ void worker(Decoder & engine, const llama_model * model, const char * projector,
                     throw std::invalid_argument("prompt exceeds context");
                 ids.insert(ids.end(), tokens.begin(), tokens.end());
             }
-            out = engine.append(ids);
+            out = engine.prompt(ids, request.contains("cache_text") && request.at("cache_text").get<bool>());
         }
         const int used = engine.position();
         const auto first = grammar ? grammar->select(out) : greedy(out);
         string answer;
         ReplyText text;
         text.buffer = &answer;
-        const auto reply = generate(engine, vocab, first, capacity, limit, text, nullptr, grammar.get());
+        const bool lookup = !has_image && !grammar && limit >= Decoder::verify_rows && engine.can_verify();
+        const auto reply = generate(engine, vocab, first, capacity, limit, text, lookup ? &ids : nullptr, grammar.get());
         return json{{"content", answer}, {"prompt_tokens", used}, {"completion_tokens", reply.generated},
                     {"finish_reason", std::string_view(reply.stop) == "eog" ? "stop" : "length"}};
     };

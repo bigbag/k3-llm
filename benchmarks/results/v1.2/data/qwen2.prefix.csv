@@ -1,0 +1,13 @@
+case,trial,ms,input,generated,stop,answer
+initial,0,1325.578,428,1,stop,"""Green"""
+follow,0,282.503,447,1,stop,"""Green"""
+cold,0,1323.481,447,1,stop,"""Green"""
+initial,1,1292.889,428,1,stop,"""Green"""
+follow,1,282.334,447,1,stop,"""Green"""
+cold,1,1322.319,447,1,stop,"""Green"""
+initial,2,1294.047,428,1,stop,"""Green"""
+follow,2,282.639,447,1,stop,"""Green"""
+cold,2,1321.748,447,1,stop,"""Green"""
+initial,3,1292.514,428,1,stop,"""Green"""
+follow,3,282.143,447,1,stop,"""Green"""
+cold,3,1320.935,447,1,stop,"""Green"""

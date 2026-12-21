@@ -1,0 +1,10 @@
+case,trial,ms,prompt,generated,stop,answer
+new,1,1150.958,91,1,stop,"""Yellow"""
+new,2,1141.803,91,1,stop,"""cyan"""
+new,3,1144.399,91,1,stop,"""Red"""
+adjacent,1,1348.707,168,3,stop,"""Blue\nGreen"""
+adjacent,2,1347.884,168,3,stop,"""Yellow\nBlue"""
+adjacent,3,1487.428,168,9,stop,"""cyan, yellow\n</think>\n\ncyan, yellow"""
+schema,1,1788.843,95,23,stop,"""{\n    \""scene\"": \""Black numbers '19:02' on a white background.\""\n}"""
+schema,2,1786.929,95,23,stop,"""{\n    \""scene\"": \""Black numbers '19:02' on a white background.\""\n}"""
+schema,3,1787.211,95,23,stop,"""{\n    \""scene\"": \""Black numbers '19:02' on a white background.\""\n}"""

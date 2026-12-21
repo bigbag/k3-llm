@@ -1,0 +1,9 @@
+trial,mode,vision_ms,prepare_ms,total_ms,reply
+0,serial,1179.381,45.708,1225.106,"([{'index': 0, 'message': {'role': 'assistant', 'content': 'Blue'}, 'finish_reason': 'stop'}], {'prompt_tokens': 91, 'completion_tokens': 1, 'total_tokens': 92})"
+0,parallel,1190.574,40.781,1191.656,"([{'index': 0, 'message': {'role': 'assistant', 'content': 'Blue'}, 'finish_reason': 'stop'}], {'prompt_tokens': 91, 'completion_tokens': 1, 'total_tokens': 92})"
+1,parallel,1161.956,36.915,1183.156,"([{'index': 0, 'message': {'role': 'assistant', 'content': 'Blue'}, 'finish_reason': 'stop'}], {'prompt_tokens': 91, 'completion_tokens': 1, 'total_tokens': 92})"
+1,serial,1145.725,37.154,1182.91,"([{'index': 0, 'message': {'role': 'assistant', 'content': 'Blue'}, 'finish_reason': 'stop'}], {'prompt_tokens': 91, 'completion_tokens': 1, 'total_tokens': 92})"
+2,serial,1149.209,37.244,1186.474,"([{'index': 0, 'message': {'role': 'assistant', 'content': 'Blue'}, 'finish_reason': 'stop'}], {'prompt_tokens': 91, 'completion_tokens': 1, 'total_tokens': 92})"
+2,parallel,1159.147,37.043,1180.417,"([{'index': 0, 'message': {'role': 'assistant', 'content': 'Blue'}, 'finish_reason': 'stop'}], {'prompt_tokens': 91, 'completion_tokens': 1, 'total_tokens': 92})"
+3,parallel,1159.356,36.954,1180.51,"([{'index': 0, 'message': {'role': 'assistant', 'content': 'Blue'}, 'finish_reason': 'stop'}], {'prompt_tokens': 91, 'completion_tokens': 1, 'total_tokens': 92})"
+3,serial,1144.143,36.631,1180.804,"([{'index': 0, 'message': {'role': 'assistant', 'content': 'Blue'}, 'finish_reason': 'stop'}], {'prompt_tokens': 91, 'completion_tokens': 1, 'total_tokens': 92})"

@@ -6,6 +6,7 @@ Prefill processes a block of input tokens. Decode usually produces one token at 
 
 - **Weight projection:** The A100 code reuses the SDK's packed weight panels. It uses RVV and IME2 paths for eligible matrix projections. Single-row decode can fuse a projection with attention or SwiGLU. Eligible Q6_K and Q8_0 output heads can return exact greedy candidates instead of writing all logits. Earlier input batches do not need a vocabulary projection at all.
 - **Greedy verification:** On supported dense and hybrid models, the engine can test up to three predicted tokens from earlier text in the current turn. It emits only tokens that match greedy selection and commits only the matching prefix. It uses ordinary decode near boundaries where the batch would change the reduction order or exceed the reply limit. MoE, compact KV and sampled chat do not use this path.
+- **Draft lookup:** The worker searches the last 8192 tokens of the current request. CLI chat searches the current turn. A match needs three tokens in the last 256 tokens and four farther back. After two distant drafts with no accepted prediction, the rest of the reply uses only the recent window.
 - **KV storage:** Compact KV keeps older key and value tiles in INT8 and keeps recent rows in FP16. It reduces state and read traffic. It does not reduce the number of token pairs in full attention. It can change logits. See [Memory](memory.md) for requirements and defaults.
 
 ## Measured results

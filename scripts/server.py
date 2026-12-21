@@ -500,8 +500,8 @@ class ChatAPI:
                     path = Path(directory, f"{index}{suffix}")
                     path.write_bytes(data)
                     image["image"] = str(path)
-                if images and payload.get("cache_prompt"):
-                    request["cache_images"] = True
+                if payload.get("cache_prompt"):
+                    request["cache_images" if images else "cache_text"] = True
                 reply = self._worker_reply(request, directory)
         except OSError:
             LOG.exception("Cannot use temporary image files.")

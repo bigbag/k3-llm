@@ -1,0 +1,13 @@
+case,trial,ms,input,generated,stop,answer
+copy,0,2285.929,62,39,stop,"""The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer."""
+ordinary,0,1400.704,18,24,length,"""A compass is a navigational instrument that uses the Earth's magnetic field to determine direction. Here is a step-by-step"""
+grammar,0,1555.661,22,13,stop,"""{\n  \""object\"": \""capital of France\""\n}"""
+copy,1,2276.453,62,39,stop,"""The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer."""
+ordinary,1,1397.475,18,24,length,"""A compass is a navigational instrument that uses the Earth's magnetic field to determine direction. Here is a step-by-step"""
+grammar,1,1552.155,22,13,stop,"""{\n  \""object\"": \""capital of France\""\n}"""
+copy,2,2272.809,62,39,stop,"""The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer."""
+ordinary,2,1395.618,18,24,length,"""A compass is a navigational instrument that uses the Earth's magnetic field to determine direction. Here is a step-by-step"""
+grammar,2,1562.522,22,13,stop,"""{\n  \""object\"": \""capital of France\""\n}"""
+copy,3,2274.417,62,39,stop,"""The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer."""
+ordinary,3,1397.567,18,24,length,"""A compass is a navigational instrument that uses the Earth's magnetic field to determine direction. Here is a step-by-step"""
+grammar,3,1543.454,22,13,stop,"""{\n  \""object\"": \""capital of France\""\n}"""

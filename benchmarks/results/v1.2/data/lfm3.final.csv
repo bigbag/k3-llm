@@ -1,0 +1,13 @@
+case,trial,ms,input,generated,stop,answer
+initial,0,1265.573,427,8,length,"""<think>We need to parse the user's"""
+follow,0,551.989,454,8,length,"""<think>We need to parse the user's"""
+cold,0,1275.406,454,8,length,"""<think>We need to parse the user's"""
+initial,1,1247.489,427,8,length,"""<think>We need to parse the user's"""
+follow,1,551.916,454,8,length,"""<think>We need to parse the user's"""
+cold,1,1275.923,454,8,length,"""<think>We need to parse the user's"""
+initial,2,1248.774,427,8,length,"""<think>We need to parse the user's"""
+follow,2,552.346,454,8,length,"""<think>We need to parse the user's"""
+cold,2,1275.348,454,8,length,"""<think>We need to parse the user's"""
+initial,3,1248.678,427,8,length,"""<think>We need to parse the user's"""
+follow,3,551.862,454,8,length,"""<think>We need to parse the user's"""
+cold,3,1274.901,454,8,length,"""<think>We need to parse the user's"""

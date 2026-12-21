@@ -12,22 +12,22 @@ sys.path.insert(0, str(Path.cwd()))
 from scripts.server import ChatAPI, Worker
 
 
-def color(rgb):
+def color(rgb, width=256, height=128, level=-1):
     def chunk(tag, data):
         return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data))
 
-    header = struct.pack('>IIBBBBB', 256, 128, 8, 2, 0, 0, 0)
-    rows = (b'\0' + bytes(rgb) * 256) * 128
-    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) + chunk(b'IDAT', zlib.compress(rows))
+    header = struct.pack('>IIBBBBB', width, height, 8, 2, 0, 0, 0)
+    rows = (b'\0' + bytes(rgb) * width) * height
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) + chunk(b'IDAT', zlib.compress(rows, level))
             + chunk(b'IEND', b''))
 
 
-def body(images, question, schema=False):
+def body(images, question, schema=False, cache=True):
     parts = [{'type': 'image_url', 'image_url': {
         'url': 'data:image/png;base64,' + base64.b64encode(data).decode()}} for data in images]
     parts.append({'type': 'text', 'text': question})
     request = {'messages': [{'role': 'user', 'content': parts}], 'max_tokens': 64,
-               'temperature': 0, 'cache_prompt': not schema}
+               'temperature': 0, 'cache_prompt': cache and not schema}
     if schema:
         shape = {'type': 'object', 'properties': {'scene': {'type': 'string', 'maxLength': 96}},
                  'required': ['scene'], 'additionalProperties': False}

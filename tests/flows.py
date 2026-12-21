@@ -41,6 +41,27 @@ class Flows(unittest.TestCase):
         self.post(CHAT, {'messages': [{'role': 'user', 'content': ' a' * 3000}]}, valid=False)
         self.assertEqual(self.chat(question)['message']['content'].strip(), '42')
 
+    def test_prefix(self):
+        self.load('qwen2')
+        doc = 'The access code is blue. ' + 'The pump is operating normally. ' * 44
+        ask = 'What is the access code? Reply only with the color.'
+        initial = [{'role': 'user', 'content': doc + ask}]
+
+        def request(messages, cache):
+            result = self.post(CHAT, {'messages': messages, 'cache_prompt': cache, 'max_tokens': 8})
+            return result['choices'], result['usage']
+
+        reply, usage = request(initial, True)
+        self.assertGreater(usage['prompt_tokens'], 256)
+        follow = initial + [reply[0]['message'], {'role': 'user', 'content': 'Repeat the color.'}]
+        warm = request(follow, True)
+        self.assertEqual(warm, request(follow, False))
+        self.assertEqual(request(initial, True), (reply, usage))
+        edited = [{'role': 'user', 'content': doc.replace('blue', 'red') + ask}]
+        changed = request(edited, True)
+        self.assertEqual(changed, request(edited, False))
+        self.assertNotEqual(changed[0], reply)
+
     def test_vision(self):
         self.load('mini')
         data = base64.b64encode((INPUTS / 'clk1902.png').read_bytes()).decode()

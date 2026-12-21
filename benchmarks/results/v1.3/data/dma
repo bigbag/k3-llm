@@ -1,0 +1,13 @@
+MMZ bytes=4194304
+run=0 mode=0 GB/s=4.103
+run=0 mode=1 GB/s=8.460
+run=0 mode=2 GB/s=9.058
+run=1 mode=0 GB/s=21.552
+run=1 mode=1 GB/s=10.828
+run=1 mode=2 GB/s=10.209
+run=2 mode=0 GB/s=20.094
+run=2 mode=1 GB/s=9.862
+run=2 mode=2 GB/s=9.266
+run=3 mode=0 GB/s=19.114
+run=3 mode=1 GB/s=10.360
+run=3 mode=2 GB/s=11.116

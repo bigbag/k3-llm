@@ -1,5 +1,9 @@
 # k3-llm benchmarks — K3 with 32 GiB
 
+See [v1.3 execution paths](results/v1.3/README.md) for distant copy, forced decode and rejected hardware changes.
+
+See [v1.2 worker and hardware measurements](results/v1.2/README.md) for text reuse, generation, JSON and hardware limits.
+
 See [v1.1 persistent inference](results/v1.1/README.md) for adjacent image pairs and strict JSON output.
 
 ## v0.1

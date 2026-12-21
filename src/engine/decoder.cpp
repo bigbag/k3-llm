@@ -2088,6 +2088,8 @@ std::span<const float> DecisionEncoder::classify(std::span<const llama_token> to
 struct Decoder::Impl {
     Model model;
     std::unique_ptr<Plan> prefill, decode, bulk;
+    std::vector<llama_token> prefix;
+    std::unique_ptr<std::byte[]> recurrent;
     int vocab, used = 0, next_pos = 0;
     Impl(const char * path, int capacity, int vocab, Backend backend, int reply_limit, bool greedy_chat)
         : model(path, capacity, vocab, backend, reply_limit, greedy_chat ? Model::Use::Chat : Model::Use::Standard),
@@ -2203,6 +2205,7 @@ void Decoder::reset() {
     // Old KV is masked until overwritten. Forget the packed prefix without
     // transposing discarded keys, and clear the recurrent state.
     impl->model.clear_recurrent();
+    impl->prefix.clear();
     impl->next_pos = impl->used = 0;
 }
 
@@ -2245,6 +2248,51 @@ std::span<const float> Decoder::Impl::append(std::span<const llama_token> tokens
 
 std::span<const float> Decoder::append(std::span<const llama_token> tokens, bool emit) {
     return impl->append(tokens, emit ? Projection::Logits : Projection::None);
+}
+
+std::span<const float> Decoder::prompt(std::span<const llama_token> tokens, bool cache) {
+    auto & s = *impl;
+    auto & m = s.model;
+    if (tokens.empty() || tokens.size() >= size_t(m.capacity)) throw std::invalid_argument("prompt exceeds context");
+    // A final M128 can have a different projection. Always replay the final batch.
+    const size_t boundary = (tokens.size() - 1) / batch * batch;
+    if (!cache || !boundary || m.mixed_kv || (m.sliding_window && m.sliding_rows < m.capacity)) {
+        reset();
+        return append(tokens);
+    }
+    // K/V stay in their original slots. Only convolution and delta states
+    // change in place. Restore transposed FP16 keys before overwriting the tail.
+    auto checkpoint = [&](bool save) {
+        if (!s.recurrent) {
+            size_t size = 0;
+            for (const auto & layer : m.mem)
+                for (auto t : {layer.conv, layer.delta}) if (t) size += ggml_nbytes(t);
+            if (!size) return;
+            s.recurrent = std::make_unique_for_overwrite<std::byte[]>(size);
+        }
+        size_t offset = 0;
+        for (const auto & layer : m.mem) {
+            for (auto t : {layer.conv, layer.delta}) if (t) {
+                const auto bytes = ggml_nbytes(t);
+                if (save) ggml_backend_tensor_get(t, s.recurrent.get() + offset, 0, bytes);
+                else ggml_backend_tensor_set(t, s.recurrent.get() + offset, 0, bytes);
+                offset += bytes;
+            }
+        }
+    };
+    if (!s.prefix.empty() && s.prefix.size() <= boundary &&
+        std::equal(s.prefix.begin(), s.prefix.end(), tokens.begin())) {
+        m.unpack_keys();
+        checkpoint(false);
+        s.used = s.next_pos = int(s.prefix.size());
+        fprintf(stderr, "prompt cached=%d\n", s.used);
+    } else reset();
+    if (boundary > s.prefix.size()) {
+        append(tokens.subspan(s.prefix.size(), boundary - s.prefix.size()), false);
+        checkpoint(true);
+        s.prefix.assign(tokens.begin(), tokens.begin() + boundary);
+    }
+    return append(tokens.subspan(boundary));
 }
 
 static llama_token winner(std::span<const float> candidates, int vocab) {

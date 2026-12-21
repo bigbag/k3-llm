@@ -1,0 +1,31 @@
+ggml-spacemit: num_cores=8, core_ids=8,9,10,11,12,13,14,15, arch_id=0xa064, vlen=128, shared_mem=393216, use_ime1=0, use_ime2=1
+SPACEMIT_PERFER_CORE_ID is set, perferred core ids: 8,9,10,11,12,13,14,15
+CPU_RISCV64_SPACEMIT: tcm is available, blk_size: 393216, blk_num: 8, is_fake_tcm: 0
+CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 8, perfer_core_arch_id: a064, exclude_main_thread: 0, use_ime1: 0, use_ime2: 1, mem_backend: HPAGE, cpu_mask: ff00, aicpu_id_offset: 8
+model has unused tensor blk.24.attn_norm.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.24.post_attention_norm.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.24.attn_q.weight (size = 4718592 bytes) -- ignoring
+model has unused tensor blk.24.attn_k.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.24.attn_v.weight (size = 860160 bytes) -- ignoring
+model has unused tensor blk.24.attn_output.weight (size = 2359296 bytes) -- ignoring
+model has unused tensor blk.24.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+model has unused tensor blk.24.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+model has unused tensor blk.24.ffn_gate.weight (size = 7077888 bytes) -- ignoring
+model has unused tensor blk.24.ffn_down.weight (size = 10321920 bytes) -- ignoring
+model has unused tensor blk.24.ffn_up.weight (size = 7077888 bytes) -- ignoring
+model has unused tensor blk.24.nextn.eh_proj.weight (size = 8912896 bytes) -- ignoring
+model has unused tensor blk.24.nextn.enorm.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.24.nextn.hnorm.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.24.nextn.shared_head_norm.weight (size = 8192 bytes) -- ignoring
+.......................................................
+reference load=18.655s
+run=0 pp128=222.67 tg16=16.18 next=13870
+run=1 pp128=227.25 tg16=16.18 next=13870
+run=2 pp128=227.27 tg16=16.18 next=13870
+run=3 pp128=227.72 tg16=16.19 next=13870
+pp128=227.41 tg16=16.18 peak_KiB=1980892 replay_drift=0/3
+run=0 pp256=232.93 tg16=16.16 next=369
+run=1 pp256=233.45 tg16=16.14 next=369
+run=2 pp256=232.83 tg16=16.13 next=369
+run=3 pp256=233.15 tg16=16.15 next=369
+pp256=233.15 tg16=16.14 peak_KiB=1980892 replay_drift=0/3

@@ -41,7 +41,12 @@ Send `max_tokens` or `max_completion_tokens`, not both. The default is 128. The 
 
 Use `temperature: 0`, `stream: false` and `n: 1`, or omit these fields. The server rejects sampling controls, streaming, tools and other unsupported fields.
 
-Set `cache_prompt: true` to reuse image embeddings in this worker. It keeps at most two embeddings of up to 1 MiB each. The key is the SHA-256 of the image file bytes. Images that produce multiple chunks bypass the cache. Omit the flag or set it to `false` to bypass lookup and insertion. This does not erase previous entries. Stop the worker to clear them. The server never reuses conversation state or answers.
+Set `cache_prompt: true` for adjacent requests from a single trusted client. Always send the complete history. The worker does not cache answers. Token usage counts the full input. Stop the worker to clear all entries.
+
+- Text: the worker retains one exact token prefix and the recurrent state after the last complete intermediate batch of 128 tokens. It reuses this state only if the next prompt starts with the same tokens. A different prefix, an image request or a text request without caching discards the checkpoint. Compact or mixed KV and a sliding ring bypass this cache.
+- Images: the worker keeps at most two embeddings of up to 1 MiB each. The key is the SHA-256 of the image file bytes. Images that produce multiple chunks bypass the cache. Omit the flag or set it to `false` to bypass image lookup and insertion without erasing previous images.
+
+On supported text models the worker verifies short drafts from repeated text in the last 8192 tokens of the request and reply. After two distant drafts with no accepted prediction, it searches only the last 256 tokens for the rest of the reply. It does not use drafts for images or strict JSON. For JSON it checks the highest scores first and searches all tokens if necessary.
 
 Cortex can request a strict `json_schema` response format. This example constrains the reply to an object with one required string field:
 

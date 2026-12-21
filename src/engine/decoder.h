@@ -35,6 +35,8 @@ public:
     Decoder(const char * path, int capacity, int vocab_size, Backend backend, int reply_limit, bool greedy_chat);
     ~Decoder();
     std::span<const float> append(std::span<const llama_token> tokens, bool emit = true);
+    // Start a complete text request. Only this entry point can reuse a checkpoint.
+    std::span<const float> prompt(std::span<const llama_token> tokens, bool cache);
     // Same state and first maximum as greedy(append(tokens)), without
     // materializing all logits on supported output projections.
     llama_token append_greedy(std::span<const llama_token> tokens);
