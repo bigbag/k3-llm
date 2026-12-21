@@ -230,7 +230,8 @@ inline auto expand(const int8_t * p) {
 template<int G, int D, int Rows = 1, bool bytes = false, bool ring = false>
 void accumulate(const float * query, const Half * keys, const Half * values, int stride,
                 int tokens, Scratch<D> & s, Half * cache = nullptr, int packed = 0,
-                int row_stride = 0, int limit = INT32_MAX, int begin = 0, int split_start = -1) {
+                int row_stride = 0, int limit = INT32_MAX, int begin = 0, int split_start = -1,
+                bool resume = false) {
     static_assert(G == 2 || G == 4 || G == 8 ||
                   (Rows == 1 && (G == 1 || G == 3 || G == 5)));
     static_assert(G % Rows == 0);
@@ -239,7 +240,7 @@ void accumulate(const float * query, const Half * keys, const Half * values, int
     const float scale = 1.f / std::sqrt(float(D));
     auto & sum = s.sum;
     auto & peak = s.peak;
-    if (!begin) for (int j = 0; j < G; ++j) {
+    if (!begin && !resume) for (int j = 0; j < G; ++j) {
         peak[j] = -INFINITY;
         sum[j] = 0;
         for (int d = 0; d < D; d += 64) {
@@ -250,7 +251,7 @@ void accumulate(const float * query, const Half * keys, const Half * values, int
     }
     // Share each key conversion across the group instead of widening in
     // every FMA. Keep the original FP16 rounding of Q, including after scales.
-    if constexpr (!bytes && G == 8) {
+    if constexpr (!bytes && G == 8) if (!resume) {
         for (int j = 0; j < G; ++j)
             for (int d = 0; d < D; d += 64)
                 __riscv_vse32(s.wide_q[j] + d, __riscv_vfwcvt_f_f_v_f32m2(__riscv_vle16_v_f16m1(s.q[j] + d, 64), 64), 64);
@@ -495,6 +496,40 @@ inline void reduce_parts(ggml::spacemit::context & ctx, const Partial<D> * parts
     }
 }
 
+// D256 G4 verification needs two groups of eight queries per split.
+// Stage each KV tile once in private TCM. Both groups retain independent
+// online softmax and FP16 accumulators across tile boundaries.
+struct VerifyTile {
+    Scratch<256> pair[2];
+    Half values[64 * 256];
+};
+static_assert(sizeof(VerifyTile) <= 384 * 1024);
+
+inline void verify_tile(VerifyTile & tile, const float * query, int row_stride,
+                        const Half * keys, const Half * values, int tokens, int length, int packed) {
+    constexpr int D = 256;
+    const int end = std::min(length, tokens + 3);
+    for (int i = 0; i < end; i += 64) {
+        const int active = std::min(64, end - i);
+        auto & first = tile.pair[0];
+        if (i < packed) {
+            for (int t = 0; t < 64 * D; t += 512)
+                __riscv_vse16(first.keys + t, __riscv_vle16_v_f16m8(keys + i * D + t, 512), 512);
+        } else transpose_tile(first, keys + i * D, D, active);
+        for (int t = 0; t < active * D; t += 512) {
+            const int vl = std::min(512, active * D - t);
+            __riscv_vse16(tile.values + t, __riscv_vle16_v_f16m8(values + i * D + t, vl), vl);
+        }
+        for (int p = 0; p < 2; ++p) {
+            const int visible = tokens + 2 * p - i;
+            if (visible < 0) continue;
+            // The tile is already transposed. Never write back speculative keys.
+            accumulate<8, D, 2>(query + 2 * p * row_stride, first.keys, tile.values, D, visible,
+                                tile.pair[p], nullptr, 64, row_stride, 64, 0, -1, i != 0);
+        }
+    }
+}
+
 template<int G, int D>
 void split(ggml::spacemit::context & ctx, const float * query, Half * keys, Half * values,
            int stride, int pitch, int kv, int span, int tokens, const float * gate, float * out,
@@ -521,6 +556,34 @@ void split(ggml::spacemit::context & ctx, const float * query, Half * keys, Half
         }
         ctx.sync();
     }
+    // Preserve the SDK's (row, head, chunk, query) reduction order.
+    auto publish = [&](const Scratch<D> & state, int row, int id, int n, int count) {
+        for (int j = 0; j < G * count; ++j) {
+            auto & part = parts[((row + j / G) * units + id) * G + j % G];
+            if (n + j / G <= 0) {
+                part.peak = -INFINITY;
+                continue;
+            }
+            part.peak = state.peak[j];
+            part.sum = state.sum[j];
+            __riscv_vse16(part.acc, load<D>(state.acc[j]), D);
+        }
+    };
+    if constexpr (D == 256 && G == 4) {
+        if (rows == 4 && units == int(ctx.nth) && stride == D && length % 64 == 0 && cold < 0 &&
+            ctx.shared.size >= sizeof(VerifyTile)) {
+            auto & tile = *static_cast<VerifyTile *>(ctx.shared.data);
+            const int head = lane / chunks, start = lane % chunks * length;
+            const int offset = head * pitch + start * D;
+            const int n = tokens - start;
+            verify_tile(tile, query + head * G * D, kv * G * D, keys + offset, values + offset,
+                        n, length, packed ? *packed - start : 0);
+            for (int p = 0; p < 2; ++p)
+                publish(tile.pair[p], 2 * p, lane, n + 2 * p, 2);
+            reduce_parts<G>(ctx, parts, rows, kv, chunks, gate, out);
+            return;
+        }
+    }
     query_blocks<G>(ctx, rows, units, [&]<int count>(int row, int job) {
         // Interleaved decode schedules adjacent readers over the same range.
         const int id = rows == 1 && stride != D ? (job % kv) * chunks + job / kv : job;
@@ -536,17 +599,7 @@ void split(ggml::spacemit::context & ctx, const float * query, Half * keys, Half
                 packed ? *packed - start : 0, kv * G * D, length,
                 cold < 0 ? -1 : std::clamp(cold - start, 0, length), start);
         }
-        // Preserve the SDK's (row, head, chunk, query) reduction order.
-        for (int j = 0; j < G * count; ++j) {
-            auto & part = parts[((row + j / G) * units + id) * G + j % G];
-            if (n + j / G <= 0) {
-                part.peak = -INFINITY;
-                continue;
-            }
-            part.peak = s.peak[j];
-            part.sum = s.sum[j];
-            __riscv_vse16(part.acc, load<D>(s.acc[j]), D);
-        }
+        publish(s, row, id, n, count);
     });
     reduce_parts<G>(ctx, parts, rows, kv, chunks, gate, out);
 }

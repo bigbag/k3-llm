@@ -666,7 +666,9 @@ struct SplitHead final : ggml::spacemit::tensor_traits_base {
             if (select) ctx.sync();
             return;
         }
-        const int first = tiles * lane / readers, end = tiles * (lane + 1) / readers;
+        // A draft may search a prefix. The low panels still follow all high panels.
+        const int scan = select && op->op_params[0] ? std::min(tiles, op->op_params[0]) : tiles;
+        const int first = scan * lane / readers, end = scan * (lane + 1) / readers;
         const int groups = compact ? blocks * 2 : blocks;
         GGML_ASSERT(first < end && __riscv_vlenb() == 128 &&
                     ggml_is_contiguous(op->src[1]) && ctx.shared.size >= blocks * 36u +

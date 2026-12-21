@@ -1,0 +1,13 @@
+case,trial,ms,input,generated,stop,answer
+short,0,263.88,25,2,stop,"""42"""
+varied,0,2350.361,28,48,length,"""1. **Caf\u00e9** (French)\n2. **Kopi** (Indonesian)\n3. **Tee** (English)\n4. **Cappuccino** (Italian)\n5. **"""
+grammar,0,888.151,22,13,stop,"""{\n  \""object\"": \""capital of France\""\n}"""
+short,1,252.372,25,2,stop,"""42"""
+varied,1,2339.76,28,48,length,"""1. **Caf\u00e9** (French)\n2. **Kopi** (Indonesian)\n3. **Tee** (English)\n4. **Cappuccino** (Italian)\n5. **"""
+grammar,1,887.089,22,13,stop,"""{\n  \""object\"": \""capital of France\""\n}"""
+short,2,252.012,25,2,stop,"""42"""
+varied,2,2339.35,28,48,length,"""1. **Caf\u00e9** (French)\n2. **Kopi** (Indonesian)\n3. **Tee** (English)\n4. **Cappuccino** (Italian)\n5. **"""
+grammar,2,885.207,22,13,stop,"""{\n  \""object\"": \""capital of France\""\n}"""
+short,3,253.725,25,2,stop,"""42"""
+varied,3,2339.733,28,48,length,"""1. **Caf\u00e9** (French)\n2. **Kopi** (Indonesian)\n3. **Tee** (English)\n4. **Cappuccino** (Italian)\n5. **"""
+grammar,3,884.298,22,13,stop,"""{\n  \""object\"": \""capital of France\""\n}"""

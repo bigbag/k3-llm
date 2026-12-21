@@ -1,0 +1,20 @@
+ggml-spacemit: num_cores=8, core_ids=8,9,10,11,12,13,14,15, arch_id=0xa064, vlen=128, shared_mem=393216, use_ime1=0, use_ime2=1
+SPACEMIT_PERFER_CORE_ID is set, perferred core ids: 8,9,10,11,12,13,14,15
+CPU_RISCV64_SPACEMIT: tcm is available, blk_size: 393216, blk_num: 8, is_fake_tcm: 0
+CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 8, perfer_core_arch_id: a064, exclude_main_thread: 0, use_ime1: 0, use_ime2: 1, mem_backend: HPAGE, cpu_mask: ff00, aicpu_id_offset: 8
+srv          init: decision model type: lfm2-d1-omni
+SPACEMIT0 weights=333723840 state=6272 bytes kv=none
+encoder load=0.406s
+........................................................................
+llama_init_from_model: model default pooling_type is [-1], but [0] was specified
+reference=0.114313s
+decision position=46 count=46 expected=15 actual=15 rel_L2=0 max_abs=0
+decision input=46 executor=0.050433s
+{"refund":{"type":"noul","noul":0.9984630493485619}}
+reference=0.100224s
+decision position=47 count=47 expected=25 actual=25 rel_L2=0 max_abs=0
+decision input=47 executor=0.049425s
+reference=0.110944s
+decision position=56 count=56 expected=1 actual=1 rel_L2=0 max_abs=0
+decision input=56 executor=0.053046s
+{"refund":{"type":"noul","noul":0.04163635300250892},"team":{"type":"choice","choice":"technical","probabilities":{"billing":0.025301797984794663,"technical":0.9708835564737768,"fraud":0.003814645541428447},"confidence":0.9563253347106652}}

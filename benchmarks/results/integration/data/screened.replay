@@ -1,0 +1,19 @@
+ggml-spacemit: num_cores=8, core_ids=8,9,10,11,12,13,14,15, arch_id=0xa064, vlen=128, shared_mem=393216, use_ime1=0, use_ime2=1
+SPACEMIT_PERFER_CORE_ID is set, perferred core ids: 8,9,10,11,12,13,14,15
+CPU_RISCV64_SPACEMIT: tcm is available, blk_size: 393216, blk_num: 8, is_fake_tcm: 0
+CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 8, perfer_core_arch_id: a064, exclude_main_thread: 0, use_ime1: 0, use_ime2: 1, mem_backend: HPAGE, cpu_mask: ff00, aicpu_id_offset: 8
+A100 screened pool=186642432 workspace=67108864 scanned_MiB=256 rejected_MiB=0 below_min_MiB=0 read_failed_MiB=0
+A100 workers=4 MiB=2048 GB/s=30.31 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=coupling
+A100 workers=4 MiB=2048 GB/s=30.39 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=stress
+A100 workers=4 MiB=2048 GB/s=30.46 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=activation
+A100 workers=6 MiB=2048 GB/s=28.39 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=coupling
+A100 workers=6 MiB=2048 GB/s=28.30 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=stress
+A100 workers=6 MiB=2048 GB/s=28.32 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=activation
+A100 workers=8 MiB=2048 GB/s=23.52 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=coupling
+A100 workers=8 MiB=2048 GB/s=23.72 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=stress
+A100 workers=8 MiB=2048 GB/s=23.50 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=activation
+SPACEMIT0 weights=107188736 state=11796480 bytes kv=fp16
+executor load=1.422s
+replay checks=102 drift=0 changed_logits=0 top_changes=0 first_position=0
+greedy checks=17 exact
+device scratch=1062912 bytes

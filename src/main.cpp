@@ -153,6 +153,32 @@ Match suggest(Input history, const llama_vocab * vocab, Draft & draft, bool exte
     return Match::None;
 }
 
+// A repeated record can change by one vocabulary ID per column. Require
+// three periods of evidence. Only verification can commit a prediction.
+bool extrapolate(Input history, const llama_vocab * vocab, Draft & draft) {
+    const int n = int(history.size());
+    for (int period = 1; period <= std::min(16, n / 3); ++period) {
+        bool changed = false, consistent = true;
+        for (int i = n - period; i < n; ++i) {
+            const int delta = history[i] - history[i-period];
+            if (std::abs(delta) > 1 || delta != history[i-period] - history[i-2*period]) {
+                consistent = false;
+                break;
+            }
+            changed |= delta != 0;
+        }
+        if (!consistent || !changed) continue;
+        for (int j = 0; j < int(draft.size()) - 1; ++j) {
+            const int i = n - period + j % period;
+            const int64_t id = int64_t(history[i]) + (1 + j / period) * (history[i] - history[i-period]);
+            if (id < 0 || id >= llama_vocab_n_tokens(vocab) || llama_vocab_is_eog(vocab, id)) return false;
+            draft[j+1] = llama_token(id);
+        }
+        return true;
+    }
+    return false;
+}
+
 // A token boundary can split a UTF-8 character. Keep at most three trailing
 // bytes across /continue, never across a newline or a new conversation.
 struct ReplyText {
@@ -271,6 +297,7 @@ public:
 Reply generate(Decoder & engine, const llama_vocab * vocab, llama_token id, int capacity, int limit,
                ReplyText & text, Tokens * history = nullptr, Sampler * sampler = nullptr) {
     int generated = 0, distant_misses = 0;
+    int past = 0, committed = 1, nextn_misses = 0;
     auto emit = [&](llama_token token) {
         text.emit(vocab, token);
         if (history) history->push_back(token);
@@ -279,16 +306,32 @@ Reply generate(Decoder & engine, const llama_vocab * vocab, llama_token id, int 
     while (!llama_vocab_is_eog(vocab, id) && engine.position() < capacity && generated < limit) {
         Draft draft{id};
         Match match = Match::None;
-        if (history && limit - generated >= Decoder::verify_rows && engine.can_verify())
-            match = suggest(*history, vocab, draft, distant_misses < 2);
+        const bool verify = history && limit - generated >= Decoder::verify_rows && engine.can_verify();
+        if (verify) match = suggest(*history, vocab, draft, distant_misses < 2);
         emit(id);
-        if (match != Match::None) {
+        bool proposed = match != Match::None || (verify && extrapolate(*history, vocab, draft));
+        // Avoid prediction and a four-row pass for short answers.
+        if (verify && !proposed && generated > Decoder::verify_rows && nextn_misses < 3) {
+            auto predictions = std::span(draft).subspan<1>();
+            proposed = engine.predict(Input(*history).last(committed), past, predictions);
+            // Only the main loop can consume an end token.
+            if (proposed) for (auto & token : predictions) {
+                if (llama_vocab_is_eog(vocab, token)) token = id;
+            }
+        } else past = 0;
+        if (proposed) {
             auto verified = engine.verify(draft);
+            committed = verified.committed;
+            // Only NextN advances its history. Lookup remains available
+            // even when the draft vocabulary does not cover this reply.
+            if (past) nextn_misses = committed == 1 ? nextn_misses + 1 : 0;
             if (match == Match::Distant && verified.committed == 1) ++distant_misses;
             for (int i = 1; i < verified.committed; ++i) emit(draft[i]);
             id = verified.next;
         } else {
             id = sampler ? sampler->next(engine, {&id, 1}) : engine.append_greedy({&id, 1});
+            past = 0;
+            committed = 1;
         }
     }
     if (llama_vocab_is_eog(vocab, id)) return {generated, "eog"};
@@ -669,7 +712,7 @@ void check(Decoder & engine, Reference & ref, Input ids, int capacity) {
     if (!engine.can_verify()) return;
     // Reject at each possible row, then accept a whole draft. Consume
     // the resulting KV with a single-token graph and compare every logit.
-    for (int keep = 1; keep <= Decoder::verify_rows; ++keep) {
+    auto check_draft = [&](int keep) {
         Draft draft{};
         for (int i = 0; i < keep; ++i) {
             draft[i] = next;
@@ -681,6 +724,20 @@ void check(Decoder & engine, Reference & ref, Input ids, int capacity) {
             throw runtime_error("draft verification mismatch");
         step({&next, 1});
         next = greedy(ref.logits());
+    };
+    for (int keep = 1; keep <= Decoder::verify_rows; ++keep) check_draft(keep);
+    if (capacity >= 8192) {
+        // In the 512-slot span, 384 is both a tile edge and a four-way
+        // split boundary. Move it through the draft with nonzero KV.
+        for (int keep = 1; keep <= Decoder::verify_rows; ++keep) {
+            engine.reset();
+            ref.reset();
+            step(ids.first(256));
+            step(ids.subspan(128, 128 - keep));
+            step(ids.first(1));
+            next = greedy(ref.logits());
+            check_draft(keep);
+        }
     }
     if (mismatches) throw runtime_error("draft KV mismatch");
 }

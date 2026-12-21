@@ -1,6 +1,6 @@
 # Models
 
-Model weights are not included. Review the upstream model license before you download, use or redistribute a model. The [catalog](../scripts/models.sh) records filenames, source revisions and expected SHA-256 sums. A filename does not identify the weights. For example, different Qwen3.5 2B repositories use the same filename. The `qwen2` catalog entry uses only the base decoder, not the MTP head.
+Model weights are not included. Review the upstream model license before you download, use or redistribute a model. The [catalog](../scripts/models.sh) records filenames, source revisions and expected SHA-256 sums. A filename does not identify the weights. For example, different Qwen3.5 2B repositories use the same filename. The `qwen2` catalog entry includes an optional NextN block. See [verified prediction](optimization.md).
 
 ## Acquire and verify files
 

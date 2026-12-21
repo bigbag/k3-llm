@@ -1,0 +1,9 @@
+case,trial,ms,input,generated,stop,answer
+python,0,104789.238,32023,48,length,"""```python\ndef binary_search(arr, target):\n    left = 0\n    right = len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if"""
+prose,0,3643.878,32019,48,length,"""A compass is a navigational instrument that uses a magnetic needle to determine direction. Here's how it works:\n\n1.  **The Base Plate**: The bottom part of the compass is a flat metal plate. It is usually marked with"""
+python,1,2736.068,32023,48,length,"""```python\ndef binary_search(arr, target):\n    left = 0\n    right = len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if"""
+prose,1,3646.145,32019,48,length,"""A compass is a navigational instrument that uses a magnetic needle to determine direction. Here's how it works:\n\n1.  **The Base Plate**: The bottom part of the compass is a flat metal plate. It is usually marked with"""
+python,2,2743.843,32023,48,length,"""```python\ndef binary_search(arr, target):\n    left = 0\n    right = len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if"""
+prose,2,3641.814,32019,48,length,"""A compass is a navigational instrument that uses a magnetic needle to determine direction. Here's how it works:\n\n1.  **The Base Plate**: The bottom part of the compass is a flat metal plate. It is usually marked with"""
+python,3,2737.516,32023,48,length,"""```python\ndef binary_search(arr, target):\n    left = 0\n    right = len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if"""
+prose,3,3641.806,32019,48,length,"""A compass is a navigational instrument that uses a magnetic needle to determine direction. Here's how it works:\n\n1.  **The Base Plate**: The bottom part of the compass is a flat metal plate. It is usually marked with"""

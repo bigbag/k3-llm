@@ -1,5 +1,162 @@
 # k3-llm plan for SpacemiT K3 with 32 GiB
 
+## Integration audit — K3 optimization
+
+**Status: Step 4 complete.** See the [clean-build comparison and limits](benchmarks/results/integration/README.md). The user approved publication of the source and results after the audit. The v1.x labels identify test cycles, not releases. The publication restrictions below describe the original test runs.
+
+1. Check the implemented paths and earlier acceptance records. Keep the original gates: exact results where arithmetic is unchanged; a measured gain of at least 5% outside variation or at least 10% less memory; no unrelated slowdown above 3% outside variation. Keep explicit exceptions for different KV arithmetic.
+2. Build the standard and screened engines. Compare the current standard engine with llama.cpp SPACEMIT0 for dense, hybrid, MoE and vision decoder workloads. Use identical forced input, context and token selection. Check decisions and image paths independently.
+3. Test the retained optional paths and the remaining critical costs on the integrated build. Check actual greedy requests and the long-context verification gain including misses, not just a perfect predictor. Investigate differences before accepting conclusions.
+4. Verify the final source, archives, results and memory checks. Report measured gains and limits. Do not infer absolute hardware saturation from throughput.
+
+Step 1 complete. The [earlier cycles](benchmarks/README.md) distinguish fixed-input throughput, real replies and synthetic depth. The [board](benchmarks/results/integration/data/machine) and pinned inputs match the test configuration. Use the greedy benchmark for both engines. Its rate is total tokens divided by total time across three timed runs, not the median.
+
+Step 2 complete. Both builds succeeded. All six decoder pairs matched at the two reported final tokens. Image and decision comparisons were exact. See the [raw results](benchmarks/results/integration/data/).
+
+Step 3: compare the previous and current kernel with NextN on the same cached 32K text, including prediction cost. Compare prediction on and off on short inputs. Check the screened build, compact KV boundaries, SDK results, replay and worker flows.
+
+Step 3 complete. All 32 paired replies matched. The shared tile saved 3.41–4.38% on cached 32K requests, below the 5% task target. NextN saved 33.86% on the short Python input but cost 2.33% on the Chinese input. Keep it opt-in.
+
+Step 4 complete. The [checks](benchmarks/results/integration/README.md#checks) cover both builds, 52 SDK comparisons, five replay runs, worker flows and memory. The results do not establish hardware saturation. Stop here.
+
+## v1.11 — long-context verification
+
+**Status: Step 4 complete.** Keep the shared tile for D256 G4 verification. See the [results and limits](benchmarks/results/v1.11/README.md). No publication, service or board changes.
+
+1. Compare one-row decode and four-row verification at different depths. Use the same forced continuation in a synthetic prefix. Check actual winners and position. Do not claim prompt throughput or retrieval quality.
+2. Test a change to the dominant deep attention path. Preserve the SDK reduction order. Compare with the original kernel at the same depths.
+3. Check the selected build against v1.10. Require identical outputs, at least 5% less time outside variation for a target and no unrelated slowdown above 3% outside variation. Use three measured trials after warm-up.
+4. Check memory and correctness. Save results and limits.
+
+Step 1 complete. At 65536 slots the [control](benchmarks/results/v1.11/data/original.depth) took 1394 ms for 16 single steps and 766 ms for four perfect M4 checks. At 512 slots the times were 838 and 394 ms. The check excludes prediction.
+
+Step 2: D256 G4 splits M4 into two pairs. Both traverse the same KV from DRAM and transpose the same K. Test one shared 64-token tile in local A100 memory. Keep the two pairs' softmax and PV states separate. Compare with the control at four depths.
+
+Step 2 complete. The [shared tile](benchmarks/results/v1.11/data/tile.depth) saved 6.54% at 32768 and 10.44% at 65536 on M4. Check the retained implementation with nonzero KV, split and tile edges, partial commits, and a full worker request. Keep M1 unchanged.
+
+Step 3 complete. The first integrated run had NextN loaded. Repeat without it to match the original driver. The [matched build](benchmarks/results/v1.11/data/aligned.depth) saved 6.75% and 10.37% at 32768 and 65536. State and graph scratch were unchanged. All 42 SDK comparisons were exact. The two cached requests saved less than 0.4%. Run the worker and memory checks.
+
+Step 4 complete. All four [worker flows](benchmarks/results/v1.11/data/flows), [sampling](benchmarks/results/v1.11/data/sampling), [Qwen](benchmarks/results/v1.11/data/qwen2.replay) and [MiniCPM-V](benchmarks/results/v1.11/data/mini.replay) replay and nine [memory probes](benchmarks/results/v1.11/data/end.post) passed. Stop here.
+
+## v1.10 — NextN cost and coverage
+
+**Status: Step 4 complete.** Keep adaptive prediction opt-in. See the [results and limits](benchmarks/results/v1.10/README.md). No publication, service or board changes.
+
+1. Measure time per prediction, winning IDs and acceptance by depth. Hypothesis: late guesses spend too much time on low-yield tokens.
+2. Test smaller draft vocabulary prefixes and adaptive depth. Reject changes that lose time to extra verification. Never truncate the main vocabulary.
+3. Compare the selected worker with v1.9 and prediction disabled. Include controls. Keep a change only for at least 5% less target time outside variation, no unrelated slowdown above 3% outside variation and exact replies, counts and stops. Use three trials after warm-up. Exclude instrumented builds from acceptance.
+4. Verify accuracy and memory. Save the measurements and decision.
+
+Step 1 complete. The [sustained trace](benchmarks/results/v1.10/data/qwen2.profile.log) recorded 164, 112 and 68 accepted guesses in 204 chains. The [controls](benchmarks/results/v1.10/data/extra.profile.log) gave 48, 32 and 12 in 68 chains. Each call took about 4 ms. No third guess matched when the two highest reader scores on the second call differed by less than 2. This gap is a heuristic, not a probability.
+
+Step 2: compare a 16384-ID prefix with 32768. Then use 16384 for the first guess and 8192 for later guesses. Skip the last prediction for a small second-call gap. Replace an omitted token with the known input. Check both sets of requests.
+
+Step 2a: the 16K prefix saved 5.19% on varied words but added 1.57% on prose. Adaptive depth saved 7.07% on varied words and 3.94% on Python. Check generalization before selection. Hypothesis: consecutive misses in text with high token IDs can make prediction slower than single steps. Stop NextN after three consecutive fully rejected chains in the same answer. Compare Russian, Chinese and a separate English code task with v1.9 and ordinary decoding.
+
+Step 2 complete. On the [language cases](benchmarks/results/v1.10/data/lang.gate.csv), adaptive prediction with the miss limit reduced Russian time by 10.60% and Chinese time by 9.36% versus v1.9. Chinese still took 2.36% longer than with NextN off. Keep prediction opt-in. Compare the production build on all nine cases.
+
+Step 3 complete. All 36 replies matched both controls. The final build reduced varied-word time by 7.13%, Russian by 10.68% and Chinese by 9.42% versus v1.9. Check rollover, SDK, CLI state, worker flows and memory.
+
+Step 4 complete. SDK comparison, prediction rollover, CLI continuation and reset, replay, worker flows, sampling and memory checks passed. Stop here.
+
+## v1.9 — NextN verification width
+
+**Status: Step 4 complete.** Keep the normalized three-token chain as an opt-in. See [results and limits](benchmarks/results/v1.9/README.md). No publication, service or board setting changes.
+
+1. Inspect the four-row verifier. Identify work on filler tokens.
+2. Test a two-row plan for NextN. Keep four rows for lookup and periodic predictions. Check both rejection and acceptance against the SDK.
+3. Compare Python, prose, sequence and controls. Keep a change only for at least 5% less target time outside variation, no unrelated slowdown above 3% outside variation and exact replies, counts and stop reasons. Use three trials after warm-up.
+4. Verify the selected build and save the results.
+
+Step 1 complete. NextN supplies one prediction. M4 processes two filler rows even when the head rejects the first prediction. Q41 already supports M2. The GDN journal size depends on the input length, but the commit loop uses a fixed bound.
+
+Step 2 complete. The [SDK check](benchmarks/results/v1.9/data/pair.check) matched every logit after accepting one or two rows in M2 and one through four rows in M4. Compare complete requests with prediction enabled on both builds.
+
+Step 3a: M2 alone saved 4.87% on Python and 4.57% on prose. Reject this version. Instead, test whether two more NextN calls can fill unused M4 rows. The pinned SDK passes the normalized output row as `h_nextn`. Compare this with the pre-normalization input used by v1.8. Discard speculative prediction KV before the next committed batch. Check exact replies and controls.
+
+Step 3b complete. The raw chain slowed the sequence. The normalized chain improved all three sustained cases and varied text. All replies matched. Check the uninstrumented worker, rollover, reset, SDK, CLI and memory.
+
+Step 4 complete. The final worker saved 14.97% on Python and 10.61% on prose. All 24 replies matched. SDK comparison, rollover, reset, continuation, replay, worker flows, sampling and memory checks passed. Stop here.
+
+## v1.8 — NextN for ordinary generation
+
+**Status: Step 4 complete.** Keep NextN opt-in. See the [measurements and limits](benchmarks/results/v1.8/README.md). No publication, service or clock changes.
+
+1. Test the Qwen3.5 NextN block with shifted token embeddings, pre-normalization hidden rows, separate FP16 KV and the shared greedy head. Measure prediction cost.
+2. Measure first prediction accuracy on Python and prose. Compare the budget with v1.7. Check whether prompt history matters.
+3. Compare complete requests with the control. Require identical text, usage and stops, three trials after warm-up, at least 5% lower median latency outside variation and no unrelated regression above 3%. Reject a failing prototype.
+4. Check the retained worker, memory and results. Record limitations.
+
+Step 1 complete. The [pilot](benchmarks/results/v1.8/data/pilot.log) ran on SPACEMIT0. One prediction took about 14 ms. Test the last prompt state alone and the complete prompt. At this cost a one-token prediction needs about 77% hits for a 5% gain under the v1.7 cost model.
+
+Step 2 complete. Of 61 teacher-forced predictions, the last state gave 54, 40 and 34 hits on code, prose and numbers. Full history gave 55, 44 and 49.
+
+Step 3: compare full NextN with a 32768-token draft head. Use the complete vocabulary for every verification. Keep lookup and periodic drafts ahead of NextN in the short-head test. Measure a complete request, including draft KV updates.
+
+The short head reduced Python to 2764 ms and prose to 3073 ms. Full NextN without periodic lookup delayed the sequence. Integrate only the short head as an opt-in for compatible models. Keep a separate 256-row KV window. Test continuation, reset, window rollover, low-predictability text and strict JSON. Compare the final build with the control.
+
+Reject immediate prediction (`final` in the logs). The two-token answer took 288 instead of 252 ms. A failed guess pays for both prediction and M4 verification. Start NextN only after four emitted tokens. Do not retain the prompt's hidden rows. Repeat both request sets.
+
+Step 3 complete. Delayed prediction reduced Python time by 18.55% and prose time by 11.57%. All 24 replies matched. The short answer took 252 ms in both builds.
+
+Step 4 complete. The 256-row rollover, CLI continuation and reset, worker flows, replay, default greedy selection and memory checks passed. The screened source passed a syntax check only. Stop here.
+
+## v1.7 — weight traffic during decode
+
+**Status: Step 4 complete.** Keep local v1.6. See the [results and limits](benchmarks/results/v1.7/README.md). No service or clock changes.
+
+1. Count loaded matrix panel sizes and exact vocabulary refinements. Measure projection time on ordinary generated tokens. Separate logical panel bytes from physical memory traffic.
+2. Test an exact change to the main decode path based on the counters. Compare greedy output and complete requests on Qwen and MiniCPM-V.
+3. Compare the demand for weight reads with measured board rates. Identify the limits of the comparison. Do not claim hardware saturation from logical bytes.
+4. Check the selected configuration and save timings, failures, correctness and memory results.
+
+Use three trials after warm-up for acceptance. Require at least 5% less target time outside variation and no unrelated regression above 3% outside variation. Keep exact replies, token counts and stop reasons. Never use probe timings to accept an optimization.
+
+Step 1 complete. The [counters](benchmarks/results/v1.7/data/) give about 1000 MB of body panels and 291 MB of head reads per Qwen step. MiniCPM-V uses 346 and 147 MB. The vocabulary sweep takes about 11 and 5.5 ms respectively. Most exact refinements occurred on lane 0.
+
+Step 2a: stagger the start of the four Q4 streams by one or two N32 tiles per reader. The first tile addresses often differ by a power-of-two multiple of the panel size. Check whether different address phases help. Keep the original contiguous token ranges for tie resolution.
+
+Step 2a complete. Reject both shifts. After 256 input tokens, MiniCPM-V gave 45.27, 45.29 and 45.08 tokens/s. Qwen gave 19.31, 19.25 and 19.27 tokens/s.
+
+Step 2b: distribute groups of 32 vocabulary tiles round-robin. This spreads exact refinements among readers without a shared queue. Restore first-ID tie order before the result leaves the kernel. Compare complete Python, prose and sequence requests.
+
+Step 2b complete. Reject the striped vocabulary. All replies matched. The largest gain was 0.59%.
+
+Step 3: compare the logical projection demand with checked reads. Measure how much time remains for a predictor that amortizes weight traffic across several committed tokens. Use the same greedy continuation and force rejection after one, two or three committed rows, then accept four. Exclude draft construction from the timing to measure the available time, not an actual speedup.
+
+Step 3 complete. Logical panel rates were about 25 and 22 GB/s. A perfect second token leaves 22.19 ms per pair for prediction on Qwen and 4.93 ms on MiniCPM-V at the 5% target. These are budgets, not achieved gains.
+
+Step 4 complete. All 24 paired requests matched. Verification positions and winners matched. Replay reported zero drift in 204 checks. All nine final memory checks passed. Stop here.
+
+## v1.6 — sustained greedy generation
+
+**Status: Step 4 complete.** See the [results and limits](benchmarks/results/v1.6/README.md). The control was `6686560`. No services or board settings changed.
+
+1. Profile greedy generation on Python, prose and regular sequences. Count accepted draft tokens. Compare the cost of single steps and four-row verification. Hypothesis: short repeated patterns go unused, but incorrect drafts cost more than single steps.
+2. Test an exact predictor for new text. Compare full replies, usage and stop reasons against the control. Do not change sampling or JSON.
+3. Test an independent execution change based on the profile. Compare the whole request, not just a kernel.
+4. Check accepted changes together with unrelated controls, replay, worker flows and memory. Record negative results and limits.
+
+Run steps in sequence without approval pauses. Use at least three measured trials after warm-up. Require a 5% latency reduction outside variation on a target and no unrelated slowdown above 3% outside variation. Require exact greedy results. Do not use instrumented timings for acceptance.
+
+Step 1 complete. In the [MiniCPM-V profile](benchmarks/results/v1.6/data/mini.probe.log), 760 single steps averaged 22.24 ms. Eight verification calls averaged 36.29 ms. None accepted an extra token. The 64-token sequence had a clear period but no constant three-token continuation.
+
+Step 2: extrapolate a short periodic sequence only after three consistent periods. Token IDs are hints, never model results. Verify the draft before use. Compare Python, prose and sequences on both models.
+
+Step 2 complete. Keep verified periodic drafts. The sequence fell from 3492 to 2323 ms on Qwen and from 1508 to 1064 ms on MiniCPM-V. The Python and prose medians changed by less than 0.1%.
+
+Step 3: after the first accepted prediction, scan each upper-bound weight tile for the remaining three rows together. Keep per-row bounds in A100 TCM. Test whether local tile reuse saves enough time to offset wasted work after a partial rejection. Compare with step 2.
+
+Step 3a complete. Reject the shared upper-bound scan. It saved 2.0% on Qwen and 2.3% on MiniCPM-V relative to step 2. The A100 has a 32 KiB data cache and a shared 1 MiB L2 per four cores. The Qwen compact high tile alone is 37,376 bytes.
+
+Step 3b: target ordinary decode independently of draft acceptance. Use the A100 Zicbop extension to prefetch consecutive 608-byte Q4 panels in the single-row IME2 loop. Compare two lead distances with the default on forced greedy decode. Only test complete requests if the kernel improves throughput.
+
+Step 3b complete. Reject both prefetch distances. After 256 tokens, Qwen fell from 19.27 to 19.09 and 19.03 tokens/s. MiniCPM-V fell from 45.23 to 44.22 and 43.96 tokens/s. The remote command timed out after five complete runs. Run six and the memory check completed separately.
+
+Step 4: check the retained worker against single-step generation with no drafts. Include continuation, reset, period and vocabulary boundaries, exact replay and ordinary worker tests.
+
+Step 4 complete. All 24 replies matched single-step generation. CLI continuation and reset, period boundaries, replay, flows, sampling and memory checks passed. Keep only the periodic draft change. Ordinary Python and prose generation still need a different approach.
+
 ## v1.5 — unconstrained generation
 
 **Status: Step 4 complete. The local v1.5 cycle is closed.** See the [results and limits](benchmarks/results/v1.5/README.md). The control was the local v1.4 worker. Do not publish, change board settings or start services.

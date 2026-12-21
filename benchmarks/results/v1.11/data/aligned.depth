@@ -1,0 +1,39 @@
+ggml-spacemit: num_cores=8, core_ids=8,9,10,11,12,13,14,15, arch_id=0xa064, vlen=128, shared_mem=393216, use_ime1=0, use_ime2=1
+SPACEMIT_PERFER_CORE_ID is set, perferred core ids: 8,9,10,11,12,13,14,15
+CPU_RISCV64_SPACEMIT: tcm is available, blk_size: 393216, blk_num: 8, is_fake_tcm: 0
+CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 8, perfer_core_arch_id: a064, exclude_main_thread: 0, use_ime1: 0, use_ime2: 1, mem_backend: HPAGE, cpu_mask: ff00, aicpu_id_offset: 8
+SPACEMIT0 weights=1431688320 state=827943168 bytes kv=fp16
+executor load=1.716s
+span=512 trial=0 width=1 ms=841.651 next=12940
+span=512 trial=0 width=4 ms=402.257 next=12940
+span=512 trial=1 width=1 ms=843.390 next=12940
+span=512 trial=1 width=4 ms=394.850 next=12940
+span=512 trial=2 width=1 ms=838.689 next=12940
+span=512 trial=2 width=4 ms=394.057 next=12940
+span=512 trial=3 width=1 ms=839.295 next=12940
+span=512 trial=3 width=4 ms=395.186 next=12940
+span=8192 trial=0 width=1 ms=941.128 next=2094
+span=8192 trial=0 width=4 ms=472.626 next=2094
+span=8192 trial=1 width=1 ms=940.534 next=2094
+span=8192 trial=1 width=4 ms=464.593 next=2094
+span=8192 trial=2 width=1 ms=940.574 next=2094
+span=8192 trial=2 width=4 ms=465.000 next=2094
+span=8192 trial=3 width=1 ms=940.992 next=2094
+span=8192 trial=3 width=4 ms=465.258 next=2094
+span=32768 trial=0 width=1 ms=1144.755 next=83850
+span=32768 trial=0 width=4 ms=570.117 next=83850
+span=32768 trial=1 width=1 ms=1145.002 next=83850
+span=32768 trial=1 width=4 ms=563.353 next=83850
+span=32768 trial=2 width=1 ms=1145.562 next=83850
+span=32768 trial=2 width=4 ms=564.489 next=83850
+span=32768 trial=3 width=1 ms=1144.742 next=83850
+span=32768 trial=3 width=4 ms=564.417 next=83850
+span=65536 trial=0 width=1 ms=1397.253 next=198
+span=65536 trial=0 width=4 ms=692.797 next=198
+span=65536 trial=1 width=1 ms=1396.498 next=198
+span=65536 trial=1 width=4 ms=686.851 next=198
+span=65536 trial=2 width=1 ms=1396.553 next=198
+span=65536 trial=2 width=4 ms=685.928 next=198
+span=65536 trial=3 width=1 ms=1395.465 next=198
+span=65536 trial=3 width=4 ms=687.058 next=198
+device scratch=4047296 bytes

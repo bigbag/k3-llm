@@ -14,6 +14,10 @@ uv run --offline --no-project python scripts/server.py mini --port 8091 --alias 
 
 The server binds only to loopback. It does not provide authentication or TLS. Do not expose it through a proxy or a port forward. It starts to listen after the worker initializes. It keeps one worker and runs one inference request at a time. SIGINT and SIGTERM stop the server and its worker. If the worker fails, the server exits with a nonzero status. A request that detects the worker failure gets HTTP 503 if the connection is still open.
 
+## Optional text prediction
+
+Start `K3_NEXTN=1 ./k3.sh server qwen2 --ctx-size 4096` to try [verified prediction](optimization.md#verified-prediction). This is a worker setting, not an HTTP request field. Check for `NextN: verified drafts` at startup. Use the same environment setting for memory planning. Restart without `K3_NEXTN` to disable it. Image requests, strict JSON and decision requests do not use NextN.
+
 ## Endpoints
 
 | Method and path | Result |
@@ -48,7 +52,7 @@ Set `cache_prompt: true` for adjacent requests from a single trusted client. Alw
 
 For unconstrained text, the worker can reuse two short computation graphs even when `cache_prompt` is false. This does not reuse tokens or answers. See [execution paths](optimization.md).
 
-On supported text models the worker verifies short drafts from repeated text in the last 8192 tokens of the request and reply. After two distant drafts with no accepted prediction, it searches only the last 256 tokens for the rest of the reply. It does not use drafts for images or strict JSON. For JSON it checks the highest scores first and searches all tokens if necessary.
+On supported text models the worker verifies short drafts from repeated text in the last 8192 tokens of the request and reply. After two distant drafts with no accepted prediction, it searches only the last 256 tokens for the rest of the reply. If lookup fails, the worker can also verify a prediction from a regular pattern in recent tokens. It does not use drafts for images or strict JSON. For JSON it checks the highest scores first and searches all tokens if necessary.
 
 Cortex can request a strict `json_schema` response format. This example constrains the reply to an object with one required string field:
 

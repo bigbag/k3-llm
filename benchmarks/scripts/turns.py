@@ -59,20 +59,36 @@ def run(model, case, capacity):
                 cold = ask('cold', follow)
                 if hot != cold:
                     raise RuntimeError('cached answer differs')
+            elif case == 'deep':
+                doc = 'The pump is working. ' * 6400
+                ask('python', [user(doc + '\nWrite binary search in Python. Return only code.')], True, limit=48)
+                ask('prose', [user(doc + '\nDescribe how a compass works.')], True, limit=48)
+            elif case == 'languages':
+                ask('russian', [user('Объясни по-русски, почему зимой дни короче, чем летом.')], limit=48)
+                ask('chinese', [user('请用中文解释为什么天空是蓝色的。')], limit=48)
+                ask('code', [user('Write a C function that reverses a singly linked list. Code only.')], limit=48)
+            elif case == 'sustained':
+                ask('python', [user('Write binary search in Python. Return only code.')], limit=64)
+                ask('prose', [user('Describe how a compass works.')], limit=64)
+                ask('sequence', [user('List the integers 1 through 50, one per line. No comments.')], limit=64)
             elif case == 'decode':
                 short = [user('Say blue. One word only.')]
                 ask('short', short, limit=4)
                 ask('same_shape', [user('Say green. One word only.')], limit=4)
                 ask('ordinary', [user('Explain how a compass works in simple English.')], limit=24)
                 ask('changed_shape', short, limit=4)
-            elif case in ('generate', 'draft'):
+            elif case in ('generate', 'draft', 'controls'):
                 copy = 'The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.'
                 if case == 'draft':
                     doc = 'Notice: ' + copy + '\nRecords:\n' + 'The pump is working. ' * 60
                     ask('distant', [user(doc + '\nRepeat the notice exactly, without the label. Start with The upstream sensor.')], limit=48)
                     ask('unrelated', [user(doc + '\nDescribe how a compass works.')], limit=24)
-                ask('copy', [user('Repeat this text exactly. Return only the text.\n' + copy)], limit=48)
-                ask('ordinary', [user('Describe how a compass works.')], limit=24)
+                if case == 'controls':
+                    ask('short', [user('What is 6 times 7? Give only the number.')], limit=8)
+                    ask('varied', [user('Invent 20 unrelated words in different languages. Do not number them.')], limit=48)
+                else:
+                    ask('copy', [user('Repeat this text exactly. Return only the text.\n' + copy)], limit=48)
+                    ask('ordinary', [user('Describe how a compass works.')], limit=24)
                 schema = {'type': 'object', 'properties': {'object': {'type': 'string', 'maxLength': 40}},
                           'required': ['object'], 'additionalProperties': False}
                 fmt = {'type': 'json_schema', 'json_schema': {'name': 'item', 'strict': True, 'schema': schema}}

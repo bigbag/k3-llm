@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Use verified drafts for regular token sequences in greedy text generation. The decoder commits only the tokens that match its own greedy choices.
+- Enable experimental NextN prediction for compatible Qwen3.5 models with `K3_NEXTN=1`. It is off by default. See [requirements and costs](docs/optimization.md#verified-prediction).
+- Share key and value tiles between query pairs during four-row verification on K3. This does not accelerate single-token attention.
+- Compare six decoders with llama.cpp SPACEMIT0 and measure cached requests with 32000 reused tokens. See the [integration results](benchmarks/results/integration/README.md). The v1.x labels identify benchmark cycles, not releases.
+
 ## v0.1.0 - Experimental
 
 - Run dense, hybrid and mixture-of-experts decoders on SpacemiT K3. Use a persistent chat session, image input or JSONL decision requests.

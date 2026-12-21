@@ -141,7 +141,7 @@ public:
     }
 
     // Only K and V are FP16. All other state is live from startup.
-    void check_state(ggml_backend_buffer_t buffer, ggml_context * state, int first, int end, int sliding_rows) {
+    void check_state(ggml_backend_buffer_t buffer, ggml_context * state, int first, int end, int bounded_rows) {
         regions.clear();
         auto base = static_cast<uint8_t *>(ggml_backend_buffer_get_base(buffer));
         for (auto t = ggml_get_first_tensor(state); t; t = ggml_get_next_tensor(state, t)) {
@@ -151,8 +151,8 @@ public:
                 if (!first) regions.push_back({offset, ggml_nbytes(t)});
                 continue;
             }
-            // Never destructively probe a wrapped SWA row a second time.
-            const int limit = t->ne[1] == sliding_rows ? std::min(end, sliding_rows) : end;
+            // Never probe live sliding-window or NextN rows a second time.
+            const int limit = t->ne[1] == bounded_rows ? std::min(end, bounded_rows) : end;
             if (first >= limit) continue;
             GGML_ASSERT(first >= 0 && limit <= t->ne[1]);
             for (int h = 0; h < t->ne[2]; ++h)

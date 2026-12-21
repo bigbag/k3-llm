@@ -57,6 +57,7 @@ The catalog IDs `mini` and `ocr` select the matching projector. When you supply 
 | `K3_WORKERS=screened` | Requires `build-screened`. Tests physical memory blocks and allocates the full KV cache at startup. This is an explicit mode, not a fallback for a failed probe. Do not use for `compare`, `reference` or `reference-greedy`. |
 | `K3_WORKERS=1` through `8` | Selects a fixed A100 worker count without the automatic preflight probe. Checks and measurements generally default to `8`. |
 | `K3_WORKERS=x100` | Diagnostic mode. Requires `build-x100`. Some features, including decision encoders, require A100. |
+| `K3_NEXTN=1` | Enable experimental verified NextN drafts for compatible Qwen3.5 text models. Use eight A100 workers and FP16 KV. Try `K3_NEXTN=1 ./k3.sh chat qwen2 4096`. Off by default. |
 | `K3_MEMORY_PERCENT=1..100` | Limits the screened memory budget to a share of Linux `MemAvailable`. Default `80`; at least 2 GiB remains reserved for Linux. This is not an RSS limit. |
 | `K3_SCREEN_MIN_GIB` | Optional screened physical address floor. Use only with measurements on your board. It requires `sudo -n` for the physical page lookup. It does not pin pages and can prevent allocation. |
 

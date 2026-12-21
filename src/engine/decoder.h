@@ -48,6 +48,9 @@ public:
     static constexpr int verify_rows = 4;
     struct Verified { int committed; llama_token next; };
     bool can_verify() const;
+    // Supply one shifted token for each committed hidden row, newest last.
+    // Only the shifted inputs advance past. The rest are speculative.
+    bool predict(std::span<const llama_token> shifted, int & past, std::span<llama_token, verify_rows - 1> predictions);
     Verified verify(std::span<const llama_token, verify_rows> tokens);
     void append_image(const mtmd_image_tokens * image, std::span<const float> embeddings);
     void profile(std::span<const llama_token> tokens);

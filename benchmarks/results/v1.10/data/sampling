@@ -1,0 +1,4 @@
+ggml-spacemit: num_cores=1, core_ids=4, arch_id=0xa064, vlen=128, shared_mem=393216, use_ime1=0, use_ime2=1
+SPACEMIT_PERFER_CORE_ID is set, perferred core ids: 4
+CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 1, perfer_core_arch_id: 5064, exclude_main_thread: 0, use_ime1: 1, use_ime2: 0, mem_backend: HPAGE, cpu_mask: 10, aicpu_id_offset: 0
+sampling: SDK top-k scores, probabilities and draws exact; non-finite logits rejected

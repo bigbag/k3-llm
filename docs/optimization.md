@@ -8,8 +8,21 @@ Prefill processes a block of input tokens. Decode usually produces one token at 
 - **Text requests:** Without a grammar, the worker uses greedy selection on the last prompt batch as well as during decode. For non-MoE models with a split output head, it can keep two short prompt graphs in the first attention bucket (2 to 32 tokens each). This reuses scratch and graph structure, not answers or conversation history.
 - **Greedy verification:** On supported dense and hybrid models, the engine can test up to three predicted tokens from earlier text in the current turn. It emits only tokens that match greedy selection and commits only the matching prefix. It uses ordinary decode near boundaries where the batch would change the reduction order or exceed the reply limit. MoE, compact KV and sampled chat do not use this path.
 - **Draft lookup:** The worker searches the last 8192 tokens of the current request. CLI chat searches the current turn. A match needs three tokens in the last 256 tokens and four farther back. After two distant drafts with no accepted prediction, the rest of the reply uses only the recent window.
+- **Periodic drafts:** If lookup fails, greedy chat can predict a short pattern from three consecutive periods of up to 16 tokens each. Each position must stay constant or change by one token ID in the same direction. At least one position must change. Token IDs need not have a semantic order. The decoder verifies each prediction. This helps some regular sequences, not general prose.
 - **Strict JSON:** During decode, test the greedy token first. On a split head, compute the full scores only if the grammar rejects this token. Reuse the normalized row without advancing the sequence. Check the best 50 tokens, then up to 1024, then the full vocabulary. Equal scores use the first allowed token in vocabulary order.
 - **KV storage:** Compact KV keeps older key and value tiles in INT8 and keeps recent rows in FP16. It reduces state and read traffic. It does not reduce the number of token pairs in full attention. It can change logits. See [Memory](memory.md) for requirements and defaults.
+
+For four-row attention with 256 values per head and four query heads per KV head, the split kernel can stage one 64-token KV tile in each A100's local memory. Both query pairs reuse the tile. The kernel keeps separate softmax sums and accumulators for each pair. This reduces reads during [deep verification](../benchmarks/results/v1.11/README.md), not single-token decode.
+
+## Verified prediction
+
+Set `K3_NEXTN=1` before you start greedy chat or a text worker. Check for `NextN: verified drafts` at startup. The tested `qwen2` file needs about 47 MB of extra weights and 512 KiB of prediction KV. Allow additional graph scratch. Use the same setting for the memory planner.
+
+After four output tokens, the worker can use NextN when lookup and periodic prediction fail. It starts with the normalized output of the main decoder. It feeds the guessed token and the normalized NextN output back into the predictor. The first prediction searches the first 16384 token IDs. Later predictions search the first 8192. The worker skips the third prediction when the two highest reader scores for the second prediction differ by less than 2. This is a heuristic, not a probability.
+
+The main decoder verifies the draft against the full vocabulary and accepts only the matching prefix. After three consecutive NextN drafts with no accepted prediction, the worker stops using NextN for the rest of the reply. Lookup and periodic prediction stay available. See the [adaptive draft measurements](../benchmarks/results/v1.10/README.md).
+
+NextN uses a separate 256-row KV window. Two rows are temporary. It does not process the full prompt. A miss costs extra work. Leave this option off for untested workloads. See the [single prediction](../benchmarks/results/v1.8/README.md) and [three predictions](../benchmarks/results/v1.9/README.md) measurements.
 
 ## Measured results
 

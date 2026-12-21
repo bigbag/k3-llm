@@ -1,0 +1,9 @@
+case,trial,ms,input,generated,stop,answer
+python,0,12980.114,4023,48,length,"""```python\ndef binary_search(arr, target):\n    left = 0\n    right = len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if"""
+prose,0,2911.203,4019,48,length,"""It is important to clarify that **a compass does not work** in the way you described.\n\nThe text you provided describes a **pump** (likely a water pump or a heart) that is \""working.\"" A compass is a"""
+python,1,1921.366,4023,48,length,"""```python\ndef binary_search(arr, target):\n    left = 0\n    right = len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if"""
+prose,1,2913.4,4019,48,length,"""It is important to clarify that **a compass does not work** in the way you described.\n\nThe text you provided describes a **pump** (likely a water pump or a heart) that is \""working.\"" A compass is a"""
+python,2,1920.911,4023,48,length,"""```python\ndef binary_search(arr, target):\n    left = 0\n    right = len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if"""
+prose,2,2913.243,4019,48,length,"""It is important to clarify that **a compass does not work** in the way you described.\n\nThe text you provided describes a **pump** (likely a water pump or a heart) that is \""working.\"" A compass is a"""
+python,3,1926.107,4023,48,length,"""```python\ndef binary_search(arr, target):\n    left = 0\n    right = len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if"""
+prose,3,2914.517,4019,48,length,"""It is important to clarify that **a compass does not work** in the way you described.\n\nThe text you provided describes a **pump** (likely a water pump or a heart) that is \""working.\"" A compass is a"""

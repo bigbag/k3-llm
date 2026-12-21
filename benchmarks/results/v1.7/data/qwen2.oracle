@@ -1,0 +1,27 @@
+ggml-spacemit: num_cores=8, core_ids=8,9,10,11,12,13,14,15, arch_id=0xa064, vlen=128, shared_mem=393216, use_ime1=0, use_ime2=1
+SPACEMIT_PERFER_CORE_ID is set, perferred core ids: 8,9,10,11,12,13,14,15
+CPU_RISCV64_SPACEMIT: tcm is available, blk_size: 393216, blk_num: 8, is_fake_tcm: 0
+CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 8, perfer_core_arch_id: a064, exclude_main_thread: 0, use_ime1: 0, use_ime2: 1, mem_backend: HPAGE, cpu_mask: ff00, aicpu_id_offset: 8
+SPACEMIT0 weights=1431688320 state=27158784 bytes kv=fp16
+executor load=1.723s
+trial=0 rows=0 ms=620.693 next=198
+trial=0 rows=1 ms=755.312 next=198
+trial=0 rows=2 ms=457.411 next=198
+trial=0 rows=3 ms=351.185 next=198
+trial=0 rows=4 ms=297.824 next=198
+trial=1 rows=0 ms=622.210 next=198
+trial=1 rows=1 ms=754.511 next=198
+trial=1 rows=2 ms=458.347 next=198
+trial=1 rows=3 ms=351.080 next=198
+trial=1 rows=4 ms=297.558 next=198
+trial=2 rows=0 ms=621.970 next=198
+trial=2 rows=1 ms=754.215 next=198
+trial=2 rows=2 ms=457.729 next=198
+trial=2 rows=3 ms=349.892 next=198
+trial=2 rows=4 ms=297.911 next=198
+trial=3 rows=0 ms=620.660 next=198
+trial=3 rows=1 ms=754.763 next=198
+trial=3 rows=2 ms=457.278 next=198
+trial=3 rows=3 ms=350.513 next=198
+trial=3 rows=4 ms=298.223 next=198
+device scratch=4017088 bytes

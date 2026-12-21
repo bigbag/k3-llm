@@ -322,6 +322,8 @@ struct Model {
     int label_vocab = 0;
     bool split_head = false;
     bool lookahead = false;
+    bool nextn = false;
+    Memory prediction;
     bool mixed_kv = false;
     bool ring_kv = false;
     std::vector<Tensor> paired;
@@ -342,7 +344,11 @@ struct Model {
         if (sliding_window)
             sliding_rows = std::getenv("K3_SWA_RING") ? std::min(capacity, GGML_PAD(sliding_window + batch, bucket)) : capacity;
         const bool pack_keys = accel && !sliding_window && (mixed_kv || readers == 1 || capacity >= 8192);
-        state = arena((ring_kv ? 4 : pack_keys ? 3 : 2) * layers);
+        state = arena((ring_kv ? 4 : pack_keys ? 3 : 2) * layers + (nextn ? 2 : 0));
+        if (nextn) {
+            prediction.k = ggml_new_tensor_2d(state.get(), GGML_TYPE_F16, kv.back() * dim, bucket);
+            prediction.v = ggml_dup_tensor(state.get(), prediction.k);
+        }
         // Padding belongs to the allocation, never to the attention span.
         if (encoder) {
             if (!std::all_of(kv.end() - head_layers, kv.end(), [&](int k){ return k == heads; }))
@@ -630,6 +636,9 @@ struct Model {
         lookahead = accel && !sliding_window && !experts && std::all_of(kv.begin(), kv.end(), [&](int k) {
             return k ? decode_gqa(dim, heads, k, mixer == Mixer::DeltaNet) : mixer != Mixer::Dense;
         });
+        const char * predict = std::getenv("K3_NEXTN");
+        nextn = predict && string_view(predict) == "1" && (reply_limit > 0 || planning) &&
+                mtp == 1 && lookahead && kv.back() && !force_kv8 && capacity >= bucket;
         weights = arena(count);
         const size_t start = gguf_get_data_offset(meta.get());
         auto source = [&](Tensor t) {
@@ -676,8 +685,8 @@ struct Model {
             if (label_source && t == head) continue;
             int i;
             if (sscanf(t->name, "blk.%d.", &i) == 1) {
-                if (i >= physical) continue;
-                if (i >= 0 && paired[i] && (string_view(t->name).ends_with(".ssm_alpha.weight") ||
+                if (i >= physical + int(nextn)) continue;
+                if (i >= 0 && i < physical && paired[i] && (string_view(t->name).ends_with(".ssm_alpha.weight") ||
                                             string_view(t->name).ends_with(".ssm_beta.weight"))) continue;
             }
             const string_view name(t->name);
@@ -911,6 +920,11 @@ struct Model {
                 check_kv(probe_rows);
             }
         }
+        if (nextn) {
+            if (!lookahead) throw runtime_error("NextN requires a verified split head");
+            for (auto t : {prediction.k, prediction.v}) ggml_backend_tensor_memset(t, 0, 0, ggml_nbytes(t));
+            fprintf(stderr, "NextN: verified drafts, %d KV rows\n", bucket);
+        }
         if (encoder) ggml_backend_tensor_memset(zero, 0, 0, ggml_nbytes(zero));
         else clear_recurrent();
         size_t bytes = ggml_backend_buffer_get_size(packed.get());
@@ -951,7 +965,7 @@ struct Model {
         if (!guard || span <= checked_kv) return;
         int end = std::max(span, checked_kv + probe_rows);
         if (capacity - end < probe_rows) end = capacity;
-        guard->check_state(cache.get(), state.get(), checked_kv, end, sliding_rows);
+        guard->check_state(cache.get(), state.get(), checked_kv, end, nextn ? bucket : sliding_rows);
         checked_kv = end;
     }
 
@@ -1801,6 +1815,30 @@ struct Plan {
     }
 
     Tensor type_row = nullptr;
+    Tensor hidden = nullptr, prior = nullptr;
+
+    // NextN sees the previous hidden state and the next token embedding.
+    // Catch up all committed rows, then predict from only the last row.
+    Plan(Model & model, int n) : model(model), n(n), span(bucket), projection(Projection::Candidates) {
+        prefix = "blk." + std::to_string(model.layers) + ".";
+        input = ggml_new_tensor_2d(c, GGML_TYPE_F32, model.width, n);
+        prior = ggml_dup_tensor(c, input);
+        slots = ggml_new_tensor_1d(c, GGML_TYPE_I32, n);
+        pos = ggml_new_tensor_1d(c, GGML_TYPE_I32, 4 * n);
+        auto pair = ggml_concat(c, norm(input, "nextn.enorm.weight"), norm(prior, "nextn.hnorm.weight"), 0);
+        auto h = project(pair, "nextn.eh_proj.weight", model.width);
+        auto a = attention(norm(h, "attn_norm.weight"), model.prediction, false);
+        h = ggml_add(c, last(a), last(h));
+        auto f = swiglu(norm(h, "post_attention_norm.weight"));
+        h = ggml_add(c, project(f, "ffn_down.weight", model.width), h);
+        hidden = norm(h, "nextn.shared_head_norm.weight");
+        ggml_set_output(hidden);
+        logits = project_candidates(c, model.output, hidden, nullptr);
+        ggml_set_output(logits);
+        store(logits);
+        allocate();
+    }
+
     // Projection only. A grammar rejection must not replay recurrent or KV writes.
     explicit Plan(Model & model) : model(model), n(1), span(0), projection(Projection::Logits),
                                   pos(nullptr), slots(nullptr) {
@@ -1859,8 +1897,10 @@ struct Plan {
         if (emit) {
             prefix.clear();
             auto x = norm(h, model.mixer == Mixer::ShortConv && !model.sliding_window ? "token_embd_norm.weight" : "output_norm.weight");
-            // Keep the normalized row live for a possible full vocabulary pass.
-            if (projection == Projection::Candidates && n == 1) ggml_set_output(x);
+            // Qwen3.5 exports the normalized row for both NextN and head retries.
+            const bool single = projection == Projection::Candidates && n == 1;
+            if (model.nextn && (single || projection == Projection::Verify)) hidden = x;
+            if (single || hidden) ggml_set_output(x);
             if (projection == Projection::Verify) draft = ggml_new_tensor_1d(c, GGML_TYPE_I32, n);
             logits = projection == Projection::Logits ? ggml_mul_mat(c, model.output, x)
                                                        : project_candidates(c, model.output, x, draft);
@@ -1878,7 +1918,7 @@ struct Plan {
         // backend. Require a single device split; never silently run on X100.
         ggml_backend_t backends[] = {model.device.get(), model.cpu.get()};
         sched.reset(ggml_backend_sched_new(backends, nullptr, model.cpu ? 2 : 1, graph_size, false, true));
-        for (auto t : {input, pos, slots, ring_slots, sliding_slots, mask, sliding_mask, draft, type_row}) {
+        for (auto t : {input, pos, slots, ring_slots, sliding_slots, mask, sliding_mask, draft, type_row, prior}) {
             if (!t) continue;
             ggml_set_input(t);
             ggml_backend_sched_set_tensor_backend(sched.get(), t, backends[0]);
@@ -2100,6 +2140,9 @@ std::span<const float> DecisionEncoder::classify(std::span<const llama_token> to
 struct Decoder::Impl {
     Model model;
     std::unique_ptr<Plan> prefill, decode, bulk, retry, spare;
+    std::array<std::unique_ptr<Plan>, verify_rows> predictors;
+    Tensor hidden = nullptr;
+    int committed = 0;
     std::vector<llama_token> prefix;
     std::unique_ptr<std::byte[]> recurrent;
     int vocab, used = 0, next_pos = 0;
@@ -2147,9 +2190,11 @@ Decoder::~Decoder() = default;
 int Decoder::position() const { return impl->used; }
 size_t Decoder::scratch_bytes() const {
     size_t bytes = 0;
-    for (auto p : {impl->prefill.get(), impl->decode.get(), impl->bulk.get(), impl->retry.get(), impl->spare.get()}) {
+    auto count = [&](const auto & p) {
         if (p) bytes += ggml_backend_sched_get_buffer_size(p->sched.get(), impl->model.device.get());
-    }
+    };
+    for (auto p : {impl->prefill.get(), impl->decode.get(), impl->bulk.get(), impl->retry.get(), impl->spare.get()}) count(p);
+    for (auto & p : impl->predictors) count(p);
     return bytes;
 }
 // Diagnostic only: scheduler callbacks synchronize and split the graph, so
@@ -2233,6 +2278,7 @@ void Decoder::reset() {
     impl->model.clear_recurrent();
     impl->prefix.clear();
     impl->next_pos = impl->used = 0;
+    impl->hidden = nullptr;
 }
 
 void Decoder::append_image(const mtmd_image_tokens * image, std::span<const float> embeddings) {
@@ -2260,6 +2306,8 @@ std::span<const float> Decoder::Impl::append(std::span<const llama_token> tokens
         auto & p = plan(int(tokens.size()), projection);
         p.text(next_pos, tokens.first(p.n));
         p.run(used);
+        hidden = p.hidden;
+        committed = hidden ? hidden->ne[1] : 0;
         output = p.logits;
         used += p.n;
         next_pos += p.n;
@@ -2348,6 +2396,55 @@ std::span<const float> Decoder::last_logits() {
     return {static_cast<const float *>(output->data), size_t(s.vocab)};
 }
 
+bool Decoder::predict(std::span<const llama_token> shifted, int & past,
+                      std::span<llama_token, verify_rows - 1> predictions) {
+    auto & s = *impl;
+    if (!s.hidden) return false;
+    if (shifted.empty() || shifted.size() > verify_rows || shifted.size() > size_t(s.committed) || past < 0)
+        throw std::invalid_argument("invalid NextN history");
+    for (auto id : shifted) if (size_t(id) >= size_t(s.vocab)) throw std::invalid_argument("invalid token id");
+    const int n = int(shifted.size());
+    // Reserve room for the whole chain. The next call overwrites both
+    // speculative KV slots with rows from the verified model.
+    if (past > bucket - n - (verify_rows - 2)) past = 0;
+    auto rows = static_cast<const char *>(s.hidden->data) + (s.committed - n) * s.hidden->nb[1];
+    int pos = s.next_pos - n, slot = past;
+    const auto known = shifted.back();
+    for (size_t step = 0; step < predictions.size(); ++step) {
+        auto & id = predictions[step];
+        const int count = int(shifted.size());
+        auto & plan = s.predictors[count - 1];
+        if (!plan) plan = std::make_unique<Plan>(s.model, count);
+        plan->text(pos, shifted);
+        std::memcpy(plan->prior->data, rows, ggml_nbytes(plan->prior));
+        // The same one-row plan can start or extend a chain. Limit only
+        // the draft head. The verifier always uses the whole vocabulary.
+        plan->logits->op_params[0] = (step == 0 ? 16384 : 8192) / 32;
+        plan->run(slot);
+        auto scores = static_cast<const float *>(plan->logits->data);
+        id = winner({scores, 2 * head_readers}, s.vocab);
+        if (step == 1) {
+            // Reader maxima give a cheap uncertainty signal, not a true
+            // top-two gap. A known token keeps the four-row verifier valid.
+            float best = -INFINITY, second = -INFINITY;
+            for (int i = 0; i < head_readers; ++i) {
+                second = std::max(second, std::min(best, scores[i]));
+                best = std::max(best, scores[i]);
+            }
+            if (best - second < 2.f) {
+                predictions.back() = known;
+                break;
+            }
+        }
+        shifted = {&id, 1};
+        rows = static_cast<const char *>(plan->hidden->data);
+        pos += count;
+        slot += count;
+    }
+    past += n;
+    return true;
+}
+
 bool Decoder::can_verify() const {
     // A different split-KV span can change FP32 reduction order even
     // for the first row of a perfectly causal batch.
@@ -2367,6 +2464,7 @@ Decoder::Verified Decoder::verify(std::span<const llama_token, verify_rows> toke
     // M4 never advances the packed K frontier. Future SET_ROWS overwrites
     // stale slots; the causal mask hides them until then.
     impl->prefill->commit(n);
+    impl->committed = n;
     impl->used -= verify_rows - n;
     impl->next_pos -= verify_rows - n;
     return {n, next};

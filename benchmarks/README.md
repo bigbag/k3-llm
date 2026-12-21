@@ -1,5 +1,19 @@
 # k3-llm benchmarks — K3 with 32 GiB
 
+See the [integration audit](results/integration/README.md) for six greedy comparisons with SPACEMIT0, NextN on and off, and cached requests with 32000 reused tokens.
+
+See [v1.11 deep verification](results/v1.11/README.md) for shared KV tiles on the K3 A100 cores.
+
+See [v1.10 adaptive NextN](results/v1.10/README.md) for code and multilingual requests with and without prediction.
+
+See [v1.9 NextN chains](results/v1.9/README.md) for three verified predictions versus one.
+
+See [v1.8 verified NextN](results/v1.8/README.md) for Qwen3.5 code, prose and control requests.
+
+See [v1.7 decode traffic](results/v1.7/README.md) for weight reads, rejected schedules and the cost of draft verification.
+
+See [v1.6 greedy generation](results/v1.6/README.md) for Python, prose, periodic sequences and rejected A100 kernel changes.
+
 See [v1.5 short text requests](results/v1.5/README.md) for first-token selection, graph reuse and A100 reader counts.
 
 See [v1.4 strict JSON](results/v1.4/README.md) for vocabulary selection, image requests and replay checks.

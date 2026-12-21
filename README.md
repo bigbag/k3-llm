@@ -16,8 +16,13 @@ Run `make` for help. The Makefile calls `k3.sh` for native builds. Use `make bui
 
 ### Current source builds
 
+The [clean-build comparison](benchmarks/results/integration/README.md) includes token selection. After a 256-token prompt, Qwen3.5 2B reached 19.16 tokens/s versus 16.08 for llama.cpp SPACEMIT0. MiniCPM-V 1B reached 45.28 versus 32.14 in text mode. These tests use fixed inputs and no NextN.
+
 The version numbers below identify test cycles, not binary releases. Each comparison uses a warm worker and its own control. Do not add the gains.
 
+- [v1.11: deep verification](benchmarks/results/v1.11/README.md). Shared KV tiles reduced the time for four perfect draft checks by 10.37% at a synthetic depth of 65536. The gain on cached requests was below 0.4% at 4K and 3.41–4.38% at 32K.
+- [v1.10: adaptive prediction](benchmarks/results/v1.10/README.md). With `K3_NEXTN=1`, the Qwen3.5 2B worker took 2.30 instead of 3.45 seconds for a 64-token Python reply. The Chinese request was slower with prediction. This option is off by default. See [verified prediction](docs/optimization.md#verified-prediction).
+- [v1.6: periodic sequences](benchmarks/results/v1.6/README.md). Verified drafts reduced time for a 64-token sequence from 1.51 to 1.06 seconds on MiniCPM-V. They did not speed up ordinary prose.
 - [v1.5: short replies](benchmarks/results/v1.5/README.md). After a change in prompt length, a one-token reply took 177 instead of 192 ms on Qwen3.5 2B and 84 instead of 98 ms on MiniCPM-V. The worker can keep one extra small graph. The gain was less than 3% for 24-token replies.
 - [v1.4: strict JSON](benchmarks/results/v1.4/README.md). A MiniCPM-V clock image with a JSON schema took 1.66 instead of 1.79 seconds. Text requests with conflicting format instructions improved by 14% on Qwen and 35% on MiniCPM-V.
 - [v1.3: repeated text](benchmarks/results/v1.3/README.md). Qwen copied a distant passage in 2.33 instead of 3.55 seconds. The worker verifies draft tokens before it commits them.
@@ -54,6 +59,8 @@ cd k3-llm
 ```
 
 Enter one question per line. Use `/continue` after a reply limit, `/reset` for a new conversation and Ctrl-D to exit. For a smaller first download, use `smol135` instead of `qwen2` in both commands.
+
+To try verified prediction, exit chat and run `K3_NEXTN=1 ./k3.sh chat qwen2 4096 256`. Look for `NextN: verified drafts` at startup. The main model checks each prediction. On the tested Python request, this reduced latency by 34%. On the Chinese request, it increased latency by 2%. Compare [your workload](benchmarks/results/integration/README.md#qwen35-2b-worker-latency) before you enable it by default.
 
 > **Memory checks:** An earlier run detected an A100 read mismatch after nine short probes passed. The cause is unknown. Stop if a check fails. Do not disable checks or accept results from that run. See the [failure record](benchmarks/results/v0.1/context.md) and [diagnostic procedure](docs/troubleshooting.md).
 
