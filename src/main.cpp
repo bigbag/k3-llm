@@ -664,7 +664,10 @@ void check_ring(Decoder & engine, Input ids) {
     engine.reset();
     auto out = engine.append(engine.prepare_prompt(prompt, true));
     std::vector<float> expected(out.begin(), out.end());
-    engine.append(ids.first(255), false);
+    // Extend past the ring wrap, then rewind to the previous checkpoint.
+    Tokens extended(prompt.begin(), prompt.end());
+    extended.insert(extended.end(), ids.begin(), ids.begin() + 255);
+    engine.append(engine.prepare_prompt(extended, true), false);
     auto tail = engine.prepare_prompt(prompt, true);
     if (tail.size() != 1 || !match("ring-restore", 257, engine.append(tail), expected))
         throw runtime_error("compact KV checkpoint mismatch");

@@ -1,0 +1,3 @@
+dense_i8 workers=8 median_TOPS=14.706 best_TOPS=14.712 nonzero_median_TOPS=14.706
+dense_i4 workers=8 median_TOPS=29.428 best_TOPS=29.434 nonzero_median_TOPS=29.428
+sparse_i4_2of4 workers=8 median_TOPS=58.870 best_TOPS=58.879 nonzero_median_TOPS=29.435

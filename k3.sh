@@ -105,8 +105,10 @@ K3_KV8=compact stores old tiles permanently in INT8 during prefill and
 decode, with a 384-row FP16 ring. Requires eight A100s and G2/G4/G8/G16
 with at least two KV heads throughout. G16 supports 64- and 128-wide heads.
 Context lengths need no tile alignment.
-It saves state memory and can change logits. Eligible non-MoE models
-can verify drafts with compact KV. Use K3_NEXTN=1 to try NextN on qwen2.
+It saves state memory and can change logits. Eligible dense, hybrid and G16
+MoE models can verify compact drafts. Use K3_NEXTN=1 to try NextN on qwen2.
+K3_PROMPT_DIR selects a private directory for one FP16 text worker snapshot.
+Use cache_prompt only for trusted input. See docs/server.md before enabling it.
 After build, test-q6 checks direct Q6_K projections on eight A100s against
 dequantized synthetic GGUF blocks without a model. It tests the installed
 gemv.o, including single-token, draft and prefill batches.
@@ -364,7 +366,8 @@ case ${1:-} in
         mkdir -p "$x/source"
         tar -C "$x/source" --strip-components=1 -xzf "$archive" --wildcards \
             "llama.cpp-$rev/common/*.h" "llama.cpp-$rev/tools/server/*.h" "llama.cpp-$rev/vendor/sheredom/subprocess.h" \
-            "llama.cpp-$rev/tools/mtmd/*.h" "llama.cpp-$rev/tools/mtmd/mtmd-graph.cpp"
+            "llama.cpp-$rev/tools/mtmd/*.h" "llama.cpp-$rev/tools/mtmd/mtmd-graph.cpp" \
+            "llama.cpp-$rev/vendor/hash/sha256/*" "llama.cpp-$rev/vendor/hash/rotate-bits/*"
         # Override the pinned libmtmd patch and attention builders in this executable.
         # Cast dense K/V before permuting: SDK 0.2.7 sends strided casts to CPU.
         mtmd=$x/source/tools/mtmd
@@ -411,6 +414,7 @@ case ${1:-} in
         "${cxx[@]}" -fopenmp -idirafter "$build" -isystem "$spine/include" "${extra[@]}" \
             -isystem "$x/source/common" -isystem "$x/source/tools/server" -isystem "$x/source/vendor" \
             -isystem "$mtmd" "$build/vision-attn.cpp" "$root/src/main.cpp" "$root/src/engine"/{decoder,vision}.cpp \
+            -I"$x/source/vendor/hash" "$x/source/vendor/hash/sha256/sha256.c" \
             "$build"/{narrow,gemv,visual,patch}.o \
             -L"$llama/lib" -L"$spine/lib" -Wl,-rpath-link,"$llama/lib:$spine/lib" \
             -lllama-server-impl -lllama-common -lmtmd -lllama -lggml -lggml-base -lggml-cpu -lspert -o "$exe"
@@ -421,7 +425,7 @@ case ${1:-} in
         fi
         ;;
     plan|chat|chat-sample|decide|check-decision|bench|bench-greedy|replay|profile|depth|reference|reference-greedy|check|check-cpu|vision|check-vision|test-q6|test-q41|worker)
-        unset K3_SCREEN_PROJECTOR
+        unset K3_SCREEN_PROJECTOR K3_PROMPT_ID
         if [[ $1 == worker ]]; then
             [[ $# == 3 && $2 =~ ^[a-z0-9]+$ && -v filename[$2] && $2 != *projector ]] ||
                 { echo 'Expected worker MODEL_ID CONTEXT' >&2; exit 2; }
@@ -429,6 +433,12 @@ case ${1:-} in
                 omni|omni2|d1|d12|lev) set -- worker-decision "$2" "$3" ;;
                 *) if [[ -v projector[$2] ]]; then set -- worker-vision "$2" "$3"; fi ;;
             esac
+            if [[ $1 == worker && -n ${K3_PROMPT_DIR:-} ]]; then
+                [[ ${K3_KV8:-fp16} == fp16 && ${K3_WORKERS:-auto} != x100 ]] ||
+                    { echo 'Disk snapshots require FP16 KV and A100' >&2; exit 2; }
+                verify_file "$models/${filename[$2]}" "${digest[$2]}"
+                snapshot_model=${digest[$2]}
+            fi
         fi
         if [[ $1 == test-q* ]]; then
             (( $# == 1 )) || { usage >&2; exit 2; }
@@ -495,6 +505,10 @@ case ${1:-} in
             export SPACEMIT_PERFER_CORE_ARCH=A064
             SPACEMIT_PERFER_CORE_ID=$(IFS=,; echo "${cores[*]:0:workers}")
             export SPACEMIT_PERFER_CORE_ID
+        fi
+        if [[ $1 == worker && -n ${K3_PROMPT_DIR:-} ]]; then
+            binary=$(sha256sum < "$exe")
+            export K3_PROMPT_ID="$snapshot_model:${binary%% *}:$3:$workers:${K3_Q41_CORRECT:-}:${K3_Q6_DIRECT:-}:${K3_NEXTN:-}"
         fi
         exec "$exe" "$@"
         ;;

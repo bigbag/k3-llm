@@ -33,7 +33,7 @@ Measured minimum screening allocations in MiB, FP16 → compact. These are not p
 
 Both INT8 modes can change logits. Only compact supports [verified drafts](optimization.md#verified-prediction). Compare outputs within the same KV mode. By default, greedy `chat` and `plan` select compact for full-attention MoE with 16 query heads per KV head, 128-wide heads and at least two KV heads in each layer, on all eight A100s at windows of 8192 tokens or more. This selects compact for `cpm15`. The threshold is a tested window, not a measured speed crossover. Other text models, sampled chat and reference checks default to FP16. See the [historical KV comparisons](../benchmarks/results/v0.1/context.md#kv-mode-selection).
 
-With `cache_prompt: true`, the worker also saves the recurrent state and the token IDs of one prefix. In compact mode it copies up to 192 live FP16 rows per attention layer for both keys and values. Allow up to `192 × 4 × head width × KV heads` extra bytes per layer. The worker reuses this host allocation until exit. It does not copy the INT8 prefix.
+With `cache_prompt: true`, the worker saves one token prefix and up to two checkpoints of recurrent state. In compact mode, allow up to `2 × 192 × 4 × head width × KV heads` extra bytes per attention layer for recent FP16 keys and values. The worker reuses the host allocations until exit. It does not copy the INT8 prefix. A [disk snapshot](server.md) can use up to 64 MiB of temporary host memory on restore and up to 128 MiB of disk space during replacement.
 
 ## Understand the memory checks
 

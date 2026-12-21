@@ -18,7 +18,9 @@ Run `make` for help. The Makefile calls `k3.sh` for native builds. Use `make bui
 
 The [v1.16 comparison](#v116-against-the-sdk) measures full logits without token selection. The earlier [greedy comparison](benchmarks/results/integration/README.md) includes token selection and can skip work on the output vocabulary. Do not compare rates across these two tests.
 
-The version numbers below identify test cycles, not binary releases. Each comparison uses a warm worker and its own control. Do not add the gains.
+The version numbers below identify test cycles, not binary releases. Except for restart tests, each comparison uses a warm worker and its own control. Do not add the gains.
+
+- [v1.24–v1.30: prompt reuse and MoE](benchmarks/results/v1.30/README.md). Returning to a shorter Qwen prompt saved about 74%. An optional [FP16 disk snapshot](docs/server.md) cut a separate 2026-token request from 7.64 to 4.34 seconds after restart. The first save cost extra time. MiniCPM5 with compact KV saved about 18% on repeated records.
 
 - [v1.17–v1.23: compact verification and repeated records](benchmarks/results/v1.23/README.md). With `K3_KV8=compact K3_NEXTN=1`, Qwen took 18–38% less time on three requests than v1.16 with compact KV alone. Without NextN, longer matches saved 9–10% on repeated fields in FP16. Ordinary prose did not benefit from longer matches.
 

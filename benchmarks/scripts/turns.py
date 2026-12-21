@@ -59,6 +59,15 @@ def run(model, case, capacity):
                 cold = ask('cold', follow)
                 if hot != cold:
                     raise RuntimeError('cached answer differs')
+            elif case == 'branch':
+                doc = 'The pump is working. ' * 90
+                for name, extra, color in [('root', 0, 'red'), ('long', 80, 'green'),
+                                           ('short', 0, 'blue'), ('other', 80, 'white')]:
+                    prompt = [user(doc + 'No alarm. ' * extra +
+                                   f'The key is {color}. What color is the key? One word.')]
+                    hot = ask(name, prompt, True)
+                    if trial == 3 and name == 'other' and ask('cold', prompt) != hot:
+                        raise RuntimeError('branch differs from cold request')
             elif case == 'compact':
                 doc = 'The pump is working. ' * 200
                 ask('python', [user(doc + '\nWrite binary search in Python. Return only code.')], True, limit=48)

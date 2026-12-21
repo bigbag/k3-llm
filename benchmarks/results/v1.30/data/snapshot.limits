@@ -1,0 +1,3 @@
+Short prompt bypass {'content': 'Green', 'prompt_tokens': 276, 'completion_tokens': 1, 'finish_reason': 'stop'}
+Over 64 MiB bypass {'content': 'Green', 'prompt_tokens': 4626, 'completion_tokens': 1, 'finish_reason': 'stop'}
+Compact refused

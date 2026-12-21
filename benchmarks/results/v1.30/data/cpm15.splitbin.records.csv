@@ -1,0 +1,13 @@
+case,trial,ms,input,generated,stop,answer
+records,0,2581.894,59,40,stop,"""North: current sensor status is idle.\nSouth: current sensor status is offline.\nWest: current sensor status is ready.\nEast: current sensor status is active.\nCenter: current sensor status is unknown."""
+fields,0,3068.715,68,49,stop,"""0,device,active,room,red\n1,device,active,room,blue\n2,device,active,room,green\n3,device,active,room,yellow\n4,device,active,room,white"""
+ordinary,0,2423.982,21,32,length,"""Leaves change color in autumn primarily due to the **cessation of chlorophyll production** and the **exposure of underlying pigments** that were always present but hidden during"""
+records,1,2560.458,59,40,stop,"""North: current sensor status is idle.\nSouth: current sensor status is offline.\nWest: current sensor status is ready.\nEast: current sensor status is active.\nCenter: current sensor status is unknown."""
+fields,1,3047.924,68,49,stop,"""0,device,active,room,red\n1,device,active,room,blue\n2,device,active,room,green\n3,device,active,room,yellow\n4,device,active,room,white"""
+ordinary,1,2416.358,21,32,length,"""Leaves change color in autumn primarily due to the **cessation of chlorophyll production** and the **exposure of underlying pigments** that were always present but hidden during"""
+records,2,2560.05,59,40,stop,"""North: current sensor status is idle.\nSouth: current sensor status is offline.\nWest: current sensor status is ready.\nEast: current sensor status is active.\nCenter: current sensor status is unknown."""
+fields,2,3047.614,68,49,stop,"""0,device,active,room,red\n1,device,active,room,blue\n2,device,active,room,green\n3,device,active,room,yellow\n4,device,active,room,white"""
+ordinary,2,2416.935,21,32,length,"""Leaves change color in autumn primarily due to the **cessation of chlorophyll production** and the **exposure of underlying pigments** that were always present but hidden during"""
+records,3,2559.517,59,40,stop,"""North: current sensor status is idle.\nSouth: current sensor status is offline.\nWest: current sensor status is ready.\nEast: current sensor status is active.\nCenter: current sensor status is unknown."""
+fields,3,3046.54,68,49,stop,"""0,device,active,room,red\n1,device,active,room,blue\n2,device,active,room,green\n3,device,active,room,yellow\n4,device,active,room,white"""
+ordinary,3,2418.568,21,32,length,"""Leaves change color in autumn primarily due to the **cessation of chlorophyll production** and the **exposure of underlying pigments** that were always present but hidden during"""

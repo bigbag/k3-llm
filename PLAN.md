@@ -1,5 +1,31 @@
 # k3-llm plan for SpacemiT K3 with 32 GiB
 
+## v1.24–v1.30 — reuse and generation
+
+**Status: all seven steps complete.** See the [results and limits](benchmarks/results/v1.30/README.md). Compare with `d81d5ee` on an isolated K3. Use the same 5% time and 3% regression gates, three trials after warm-up, exact output for unchanged arithmetic and separate precision experiments. Stop on memory errors. Do not publish or change services.
+
+v1.24 complete. Keep two nested checkpoints. Returning to 476 tokens after 716 saved 74% in [compact](benchmarks/results/v1.30/data/final.compact.branch.csv) and [FP16](benchmarks/results/v1.30/data/final.fp16.branch.csv). All replies matched the control.
+
+v1.25 complete. Batched experts changed logits after rejection. Route each row separately on compact G16 MiniCPM5. [Records](benchmarks/results/v1.30/data/cpm15.selected.records.csv) took 18–19% less time. Reject LFM2 MoE: one case took 8% longer.
+
+v1.26 complete. Reject two-row verification after a NextN miss. [Prose](benchmarks/results/v1.30/data/adaptive.sustained.csv) took 5.64% longer.
+
+v1.27 complete. Checked [IME2](benchmarks/results/v1.30/data/ime) sparse INT4 reached 58.87 dense-equivalent TOPS. Reject four-bit activations: 13 [logit mismatches](benchmarks/results/v1.30/data/reduced.check) and less than 1% gain.
+
+v1.28 complete. Direct probability stores took 449 instead of 439 ms. The isolated run produced [identical logits](benchmarks/results/v1.30/data/depth.sha). Reject the change.
+
+v1.29 complete. Keep opt-in FP16 disk snapshots. [Worker restarts](benchmarks/results/v1.30/data/worker.restart) with 2026 input tokens took 4.34 instead of 7.64 s. The first save took 9.56 s. Reject corrupt or incompatible data before restoring state.
+
+1. v1.24: keep a second checkpoint on prefix extension. Compare shorter requests and changed branches with cold runs in both KV modes.
+2. v1.25: test MoE verification against single steps, then measure complete requests if exact.
+3. v1.26: choose verification width from acceptance. Include misses and short controls.
+4. v1.27: check IME2 INT4 and sparse support. Compare packed projection cost and accuracy.
+5. v1.28: test deep attention on K3. Compare the full output.
+6. v1.29: test state reuse across process restarts. Require compatible weights and settings, bounded storage and correct continuation.
+7. v1.30: compare with v1.23 and SPACEMIT0. Verify the worker, replay and memory. Save results and stop.
+
+v1.30 complete. All 46 paired replies matched. The integrated build saved 74–75% on shorter returns and 18–19% on repeated MoE records. The [fixed-input comparison](benchmarks/results/v1.30/README.md#fixed-input-comparison), 42 SDK comparisons, 408 replay checks, worker flows, sampling and memory probes passed. Stop here.
+
 ## v1.17–v1.23 — generation, memory and long input
 
 **Status: all seven steps complete.** See the [results and limits](benchmarks/results/v1.23/README.md). Compare with `4f77c03` on one isolated K3. No publication, service or board changes. Stop on a memory error. Use the existing gates: three trials after warm-up, at least 5% less time outside variation on a target, no unrelated regression above 3% outside variation. Require exact output when arithmetic is unchanged.

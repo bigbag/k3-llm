@@ -5,6 +5,7 @@
 #include "kv8.h"
 #include "narrow.h"
 #include "panels.h"
+#include "snapshot.h"
 #include <ggml-cpp.h>
 #include <ggml-cpu.h>
 #include <mtmd.h>
@@ -633,9 +634,12 @@ struct Model {
         }
         // Verification requires matching M1/M4 reductions and a way to
         // commit just a prefix of each layer's state.
-        lookahead = accel && !sliding_window && !experts && std::all_of(kv.begin(), kv.end(), [&](int k) {
-            return k ? decode_gqa(dim, heads, k, mixer == Mixer::DeltaNet) : mixer != Mixer::Dense;
-        });
+        const bool full_moe = experts && mixer == Mixer::Dense && dim == 128 &&
+            std::all_of(kv.begin(), kv.end(), [&](int k) { return k >= 2 && heads == 16 * k; });
+        lookahead = accel && !sliding_window && (full_moe || (!experts &&
+            std::all_of(kv.begin(), kv.end(), [&](int k) {
+                return k ? decode_gqa(dim, heads, k, mixer == Mixer::DeltaNet) : mixer != Mixer::Dense;
+            })));
         const char * predict = std::getenv("K3_NEXTN");
         nextn = predict && string_view(predict) == "1" && (reply_limit > 0 || planning) &&
                 mtp == 1 && lookahead && kv.back() && kv_mode != "1" && capacity >= bucket;
@@ -710,6 +714,7 @@ struct Model {
             } else {
                 if (lookahead && ggml_is_matrix(t) && t->ne[1] > 1 && name.starts_with("blk.") &&
                     t->type != GGML_TYPE_Q4_K && t->type != GGML_TYPE_Q6_K && t->type != GGML_TYPE_Q8_0 &&
+                    !(full_moe && t->type == GGML_TYPE_F32 && name.ends_with(".ffn_gate_inp.weight")) &&
                     !(mixer == Mixer::DeltaNet && (t->type == GGML_TYPE_Q5_K ||
                       (t->type == GGML_TYPE_F32 && (name.ends_with(".ssm_conv1d.weight") ||
                        name.ends_with(".ssm_alpha.weight") || name.ends_with(".ssm_beta.weight"))))))
@@ -754,11 +759,9 @@ struct Model {
         const char * workers = std::getenv("GGML_SPACEMIT_WORKERS");
         const int readers = workers ? std::atoi(workers) : 8;
         sdk_tiles = accel && readers == 8;
-        // MoE does not use draft verification. Keep it available on dense models.
         // Select once: max_context must describe the same layout as the request.
         const bool auto_compact = !setting && (planning || use == Use::Chat) && sdk_tiles &&
-            !encoder && !sliding_window && experts && capacity >= 8192 && dim == 128 &&
-            std::all_of(kv.begin(), kv.end(), [&](int k) { return k >= 2 && heads == 16 * k; });
+            !encoder && !sliding_window && full_moe && capacity >= 8192;
         ring_kv = auto_compact || (accel && kv_mode == "compact");
         mixed_kv = ring_kv || (accel && kv_mode == "1");
         const char * cache_mode = encoder ? "none" : ring_kv ? "compact" : mixed_kv ? "mixed" : "fp16";
@@ -901,7 +904,8 @@ struct Model {
         #pragma omp parallel for schedule(dynamic) if(accel)
         for (size_t i = 0; i < uploads.size(); ++i) uploads[i].run(file);
         madvise(const_cast<char *>(file.data), file.bytes, MADV_DONTNEED);
-        lookahead = lookahead && sdk_tiles && split_head && (!mixed_kv || ring_kv);
+        // G16 matches the single-step query groups only on the compact path.
+        lookahead = lookahead && sdk_tiles && split_head && (ring_kv || (!mixed_kv && !experts));
         if (correct) fprintf(stderr, "Q41 offset correction: %zu matrices\n", residuals.size());
 
         cache.reset(ggml_backend_alloc_ctx_tensors(state.get(), device.get()));
@@ -1493,6 +1497,16 @@ struct Plan {
     Tensor moe(Tensor x) {
         const int d = model.width, k = model.active, e = model.experts, h = model.expert_width;
         const int rows = x->ne[1];
+        if (projection == Projection::Verify && rows > 1) {
+            // Batched expert kernels change the next state even on rejection.
+            // Share attention and dense projections, but route each row as M1.
+            Tensor result = nullptr;
+            for (int r = 0; r < rows; ++r) {
+                auto row = moe(ggml_view_2d(c, x, d, 1, x->nb[1], r * x->nb[1]));
+                result = r ? ggml_concat(c, result, row, 0) : row;
+            }
+            return ggml_reshape_2d(c, result, d, rows);
+        }
         // Load balancing bias affects selection only, not the mixture weights.
         auto probs = ggml_sigmoid(c, project(x, "ffn_gate_inp.weight", e));
         auto bias = w("exp_probs_b.bias", e);
@@ -1518,7 +1532,7 @@ struct Plan {
         store(weights);
         auto weighted = ggml_mul(c, down, weights);
         store(weighted);
-        std::array<Tensor, 16> parts;
+        std::array<Tensor, 16> parts{};
         for (int i = 0; i < k; ++i) {
             parts[i] = ggml_view_2d(c, weighted, d, rows, weighted->nb[2], i * weighted->nb[1]);
             store(parts[i]);
@@ -2148,8 +2162,11 @@ struct Decoder::Impl {
     Tensor hidden = nullptr;
     int committed = 0;
     std::vector<llama_token> prefix;
-    std::unique_ptr<std::byte[]> checkpoint;
-    size_t checkpoint_bytes = 0;
+    struct Checkpoint {
+        std::unique_ptr<std::byte[]> data;
+        size_t bytes = 0;
+        size_t end = 0;
+    } latest, previous;
     int vocab, used = 0, next_pos = 0;
     Impl(const char * path, int capacity, int vocab, Backend backend, int reply_limit, bool greedy_chat)
         : model(path, capacity, vocab, backend, reply_limit, greedy_chat ? Model::Use::Chat : Model::Use::Standard),
@@ -2282,6 +2299,7 @@ void Decoder::reset() {
     // transposing discarded keys, and clear the recurrent state.
     impl->model.clear_recurrent();
     impl->prefix.clear();
+    impl->latest.end = impl->previous.end = 0;
     impl->next_pos = impl->used = 0;
     impl->hidden = nullptr;
 }
@@ -2342,6 +2360,7 @@ std::span<const llama_token> Decoder::prepare_prompt(std::span<const llama_token
     // Compact prefill retires tiles at the first position of each M128.
     // The INT8 prefix stays immutable, but later turns can wrap the FP16 ring.
     auto checkpoint = [&](bool save, int end) {
+        auto & slot = s.latest;
         const int first = kv8::cold_rows(end - batch + 1);
         const int rows = end - first;
         if (save) {
@@ -2350,15 +2369,16 @@ std::span<const llama_token> Decoder::prepare_prompt(std::span<const llama_token
                 for (auto t : {layer.conv, layer.delta}) if (t) size += ggml_nbytes(t);
                 if (layer.prefix) size += 2 * rows * layer.k->nb[1] * layer.k->ne[2];
             }
-            if (size > s.checkpoint_bytes) {
-                s.checkpoint = std::make_unique_for_overwrite<std::byte[]>(size);
-                s.checkpoint_bytes = size;
+            if (size > slot.bytes) {
+                slot.data = std::make_unique_for_overwrite<std::byte[]>(size);
+                slot.bytes = size;
             }
+            slot.end = end;
         }
         size_t offset = 0;
         auto transfer = [&](Tensor t, size_t start, size_t bytes) {
-            if (save) ggml_backend_tensor_get(t, s.checkpoint.get() + offset, start, bytes);
-            else ggml_backend_tensor_set(t, s.checkpoint.get() + offset, start, bytes);
+            if (save) ggml_backend_tensor_get(t, slot.data.get() + offset, start, bytes);
+            else ggml_backend_tensor_set(t, slot.data.get() + offset, start, bytes);
             offset += bytes;
         };
         for (const auto & layer : m.mem) {
@@ -2379,15 +2399,51 @@ std::span<const llama_token> Decoder::prepare_prompt(std::span<const llama_token
             }
         }
     };
-    if (!s.prefix.empty() && s.prefix.size() <= boundary &&
-        std::equal(s.prefix.begin(), s.prefix.end(), tokens.begin())) {
+    // Both snapshots share the same immutable KV prefix. Once we rewind,
+    // the next append can overwrite the longer branch.
+    const size_t limit = std::min(boundary, s.prefix.size());
+    const auto common = std::mismatch(s.prefix.begin(), s.prefix.begin() + limit, tokens.begin());
+    const size_t matched = common.first - s.prefix.begin();
+    if (s.latest.end > matched) {
+        std::swap(s.latest, s.previous);
+        s.previous.end = 0;
+    }
+    if (s.latest.end && s.latest.end <= matched) {
         if (!m.ring_kv) m.unpack_keys();
-        checkpoint(false, int(s.prefix.size()));
-        s.used = s.next_pos = int(s.prefix.size());
+        checkpoint(false, int(s.latest.end));
+        s.used = s.next_pos = int(s.latest.end);
         fprintf(stderr, "prompt cached=%d\n", s.used);
     } else reset();
-    if (boundary > s.prefix.size()) {
-        append(tokens.subspan(s.prefix.size(), boundary - s.prefix.size()), false);
+    if (boundary > s.latest.end) {
+        const auto id = std::getenv("K3_PROMPT_ID");
+        const auto dir = id ? std::getenv("K3_PROMPT_DIR") : nullptr;
+        if (dir && boundary >= 1024 && !m.mixed_kv && !m.sliding_window && !s.latest.end) {
+            // A cold FP16 prefix is in token order. Save only initialized
+            // rows, never padding, scratch, or the final request batch.
+            auto walk = [&](auto visit) {
+                for (const auto & layer : m.mem) {
+                    for (auto t : {layer.conv, layer.delta}) if (t) visit(t->data, ggml_nbytes(t));
+                    for (auto t : {layer.k, layer.v}) if (t)
+                        for (int h = 0; h < t->ne[2]; ++h)
+                            visit(static_cast<char *>(t->data) + h * t->nb[2], boundary * t->nb[1]);
+                }
+            };
+            size_t bytes = 0;
+            walk([&](void *, size_t n) { bytes += n; });
+            Snapshot snapshot(dir, id, tokens.first(boundary), bytes);
+            m.check_kv(int(boundary));
+            if (snapshot.restore(walk)) {
+                s.used = s.next_pos = int(boundary);
+                fprintf(stderr, "prompt restored=%zu\n", boundary);
+            } else {
+                append(tokens.first(boundary), false);
+                m.unpack_keys();
+                snapshot.save(walk);
+            }
+        } else {
+            append(tokens.subspan(s.latest.end, boundary - s.latest.end), false);
+        }
+        std::swap(s.latest, s.previous);
         checkpoint(true, int(boundary));
         s.prefix.assign(tokens.begin(), tokens.begin() + boundary);
     }
