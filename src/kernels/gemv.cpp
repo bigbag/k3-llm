@@ -1485,7 +1485,8 @@ struct RingAttention final : ggml::spacemit::tensor_traits_base {
         const int group = op->ne[0] / (dim * kv);
         const size_t partial = dim == 256 ? sizeof(attention::Partial<256>) :
                                dim == 128 ? sizeof(attention::Partial<128>) : sizeof(attention::Partial<64>);
-        bytes = op->ne[1] == 1 && group != 16 && workers >= 2 * kv ? workers * group * partial : 0;
+        const bool decode = op->ne[1] == 1 || op->op_params[1];
+        bytes = decode && group != 16 && workers >= 2 * kv ? op->ne[1] * workers * group * partial : 0;
         return true;
     }
     int repack(ggml_tensor *, const void *, size_t) const override { return -1; }
@@ -1532,16 +1533,20 @@ struct RingAttention final : ggml::spacemit::tensor_traits_base {
         auto q = static_cast<const float *>(op->src[1]->data);
         auto gate = op->src[6] ? static_cast<const float *>(op->src[6]->data) : nullptr;
         auto out = static_cast<float *>(op->data);
-        if (rows == 1) {
+        if (rows == 1 || op->op_params[1]) {
+            // Each verification row uses the single-token reduction order.
+            // The caller keeps the INT8 boundary fixed for the whole draft.
+            GGML_ASSERT(cold == kv8::cold_rows(tokens + rows - 1));
             // G16 uses four G4 query groups per physical KV head. With
             // at least two heads all eight workers scan unsplit sequences.
             const int chunks = std::max(1, int(ctx.nth) / groups);
             const int length = kv8::attention_span(tokens, op->op_params[0]) / chunks;
             auto parts = static_cast<Partial<D> *>(ctx.workspace);
-            for (int i = ctx.ith; i < groups * chunks; i += ctx.nth) {
-                int group = i / chunks, h = group / groups_per_kv, start = i % chunks * length;
+            for (int i = ctx.ith; i < rows * groups * chunks; i += ctx.nth) {
+                const int group = i / chunks, row = group / groups;
+                const int h = group % groups / groups_per_kv, start = i % chunks * length;
                 auto query = q + group * G * D;
-                int count = std::clamp(tokens - start, 0, length), n = std::clamp(cold - start, 0, count);
+                int count = std::clamp(tokens + row - start, 0, length), n = std::clamp(cold - start, 0, count);
                 if (n) accumulate<G, D, 1, true, true>(query, reinterpret_cast<Half *>(keys(h)),
                     reinterpret_cast<Half *>(values(h)), D, n, s, nullptr, 0, 0, n, 0, start);
                 if (count > n) accumulate<G, D, 1, false, true>(query, tail(3, h), tail(4, h),
@@ -1564,7 +1569,7 @@ struct RingAttention final : ggml::spacemit::tensor_traits_base {
                     }
                 }
             }
-            if (chunks > 1) reduce_parts<G>(ctx, parts, 1, groups, chunks, gate, out);
+            if (chunks > 1) reduce_parts<G>(ctx, parts, rows, groups, chunks, gate, out);
         } else {
             auto & tile = *static_cast<Tile<D> *>(ctx.shared.data);
             // Pair queries sharing a KV head when both fit in TCM.
@@ -1695,7 +1700,7 @@ struct OffsetCorrection final : ggml::spacemit::tensor_traits_base {
 ggml_tensor * ring_attention(ggml_context * c, ggml_tensor * storage, ggml_tensor * input,
                              ggml_tensor * k, ggml_tensor * v, ggml_tensor * slots,
                              ggml_tensor * gate, ggml_tensor * prefix, ggml_tensor * frontier, int capacity,
-                             bool commit_only) {
+                             bool commit_only, bool verify) {
     static RingAttention kernel;
     auto matrix = ggml_reshape_2d(c, storage, storage->ne[0], ggml_nrows(storage));
     GGML_ASSERT(ggml_backend_view_init(matrix) == GGML_STATUS_SUCCESS);
@@ -1707,6 +1712,7 @@ ggml_tensor * ring_attention(ggml_context * c, ggml_tensor * storage, ggml_tenso
     // token count before addressing either the prefix or the FP16 ring.
     const int chunks = std::max(1, kv8::readers / int(k->ne[2]));
     op->op_params[0] = GGML_PAD(capacity, 64 * chunks);
+    op->op_params[1] = verify;
     op->src[0] = matrix;
     // The SDK requires an FP32 activation even for a state-only dispatch.
     op->src[1] = input;

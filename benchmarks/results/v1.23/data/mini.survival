@@ -1,0 +1,117 @@
+A100 workers=4 MiB=2048 GB/s=29.64 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=coupling
+A100 workers=4 MiB=2048 GB/s=30.19 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=stress
+A100 workers=4 MiB=2048 GB/s=30.09 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=activation
+A100 workers=6 MiB=2048 GB/s=27.84 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=coupling
+A100 workers=6 MiB=2048 GB/s=27.96 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=stress
+A100 workers=6 MiB=2048 GB/s=28.13 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=activation
+A100 workers=8 MiB=2048 GB/s=23.08 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=coupling
+A100 workers=8 MiB=2048 GB/s=23.01 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=stress
+A100 workers=8 MiB=2048 GB/s=23.29 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=activation
+ggml-spacemit: num_cores=8, core_ids=8,9,10,11,12,13,14,15, arch_id=0xa064, vlen=128, shared_mem=393216, use_ime1=0, use_ime2=1
+SPACEMIT_PERFER_CORE_ID is set, perferred core ids: 8,9,10,11,12,13,14,15
+CPU_RISCV64_SPACEMIT: tcm is available, blk_size: 393216, blk_num: 8, is_fake_tcm: 0
+CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 8, perfer_core_arch_id: a064, exclude_main_thread: 0, use_ime1: 0, use_ime2: 1, mem_backend: HPAGE, cpu_mask: ff00, aicpu_id_offset: 8
+SPACEMIT0 weights=619022976 state=33450240 bytes kv=fp16
+executor load=1.765s
+projector load=1.569s
+coarse 1938 1350
+coarse 1938 1575
+coarse 1938 966
+coarse 1939 705
+coarse 1938 1294
+coarse 1939 232
+coarse 1938 341
+coarse 1938 552
+coarse 1938 1550
+coarse 1939 571
+coarse 1938 834
+coarse 1938 1169
+coarse 1939 852
+coarse 1938 1429
+coarse 1938 1589
+coarse 1938 1187
+coarse 1939 5
+coarse 1938 46
+coarse 1938 123
+coarse 1938 18
+coarse 1939 964
+coarse 1938 1568
+coarse 1938 1775
+coarse 1938 1381
+coarse 1938 1937
+coarse 1938 1935
+coarse 1938 1938
+coarse 1939 1933
+coarse 1938 36
+coarse 1939 23
+coarse 1938 430
+coarse 1938 52
+coarse 1938 1879
+coarse 1938 1788
+coarse 1939 1665
+coarse 1938 1917
+coarse 1938 1938
+coarse 1939 1939
+coarse 1938 1938
+coarse 1938 1938
+coarse 1938 1417
+coarse 1938 857
+coarse 1939 581
+coarse 1938 1009
+coarse 1938 832
+coarse 1938 425
+coarse 1939 191
+coarse 1938 287
+coarse 1938 1165
+coarse 1938 403
+coarse 1939 192
+coarse 1938 595
+coarse 1938 597
+coarse 1938 1359
+coarse 1938 840
+coarse 1939 270
+coarse 1938 1913
+coarse 1938 1933
+coarse 1938 1937
+coarse 1939 1902
+coarse 1938 1929
+coarse 1939 1909
+coarse 1938 1920
+coarse 1938 1924
+coarse 1938 1935
+coarse 1939 1939
+coarse 1938 1937
+coarse 1938 1938
+coarse 1938 1884
+coarse 1938 1934
+coarse 1938 1935
+coarse 1939 1836
+coarse 1938 184
+coarse 1938 661
+coarse 1938 110
+coarse 1939 69
+coarse 1938 1934
+coarse 1938 1929
+coarse 1939 1889
+coarse 1938 1915
+coarse 1938 1938
+coarse 1939 1939
+coarse 1938 1938
+coarse 1938 1938
+coarse 1939 1933
+coarse 1938 1938
+coarse 1938 1937
+coarse 1938 1930
+coarse 1938 1271
+coarse 1938 629
+coarse 1938 426
+coarse 1939 139
+coarse 1938 1937
+coarse 1938 1929
+coarse 1938 1936
+coarse 1939 1932
+coarse 1938 1938
+coarse 1939 1936
+coarse 1938 1938
+coarse 1938 1933
+device scratch=3018048 bytes

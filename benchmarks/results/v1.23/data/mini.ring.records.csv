@@ -1,0 +1,13 @@
+case,trial,ms,input,generated,stop,answer
+records,0,749.018,63,44,stop,"""North: current sensor status is idle.\nSouth: current sensor status is offline.\nWest: current sensor status is ready.\nEast: current sensor status is active.\nCenter: current sensor status is unknown."""
+fields,0,909.651,68,54,stop,"""```csv\n0,device,active,room,red\n1,device,active,room,blue\n2,device,active,room,green\n3,device,active,room,yellow\n4,device,active,room,white\n```"""
+ordinary,0,783.087,21,32,length,"""Autumnal leaf color change, often called chlorophyll degradation, is primarily driven by environmental and genetic factors. Here\u2019s a concise explanation:\n\n- **"""
+records,1,734.709,63,44,stop,"""North: current sensor status is idle.\nSouth: current sensor status is offline.\nWest: current sensor status is ready.\nEast: current sensor status is active.\nCenter: current sensor status is unknown."""
+fields,1,901.592,68,54,stop,"""```csv\n0,device,active,room,red\n1,device,active,room,blue\n2,device,active,room,green\n3,device,active,room,yellow\n4,device,active,room,white\n```"""
+ordinary,1,782.006,21,32,length,"""Autumnal leaf color change, often called chlorophyll degradation, is primarily driven by environmental and genetic factors. Here\u2019s a concise explanation:\n\n- **"""
+records,2,736.352,63,44,stop,"""North: current sensor status is idle.\nSouth: current sensor status is offline.\nWest: current sensor status is ready.\nEast: current sensor status is active.\nCenter: current sensor status is unknown."""
+fields,2,899.331,68,54,stop,"""```csv\n0,device,active,room,red\n1,device,active,room,blue\n2,device,active,room,green\n3,device,active,room,yellow\n4,device,active,room,white\n```"""
+ordinary,2,782.353,21,32,length,"""Autumnal leaf color change, often called chlorophyll degradation, is primarily driven by environmental and genetic factors. Here\u2019s a concise explanation:\n\n- **"""
+records,3,736.682,63,44,stop,"""North: current sensor status is idle.\nSouth: current sensor status is offline.\nWest: current sensor status is ready.\nEast: current sensor status is active.\nCenter: current sensor status is unknown."""
+fields,3,901.137,68,54,stop,"""```csv\n0,device,active,room,red\n1,device,active,room,blue\n2,device,active,room,green\n3,device,active,room,yellow\n4,device,active,room,white\n```"""
+ordinary,3,781.385,21,32,length,"""Autumnal leaf color change, often called chlorophyll degradation, is primarily driven by environmental and genetic factors. Here\u2019s a concise explanation:\n\n- **"""

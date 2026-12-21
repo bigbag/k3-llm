@@ -140,17 +140,25 @@ enum class Match { None, Recent, Distant };
 Match suggest(Input history, const llama_vocab * vocab, Draft & draft, bool extend) {
     const int n = int(history.size());
     const int first = std::max(2, n - (extend ? 8192 : 256));
+    int best = 2, start = -1;
     for (int i = n - int(draft.size()); i >= first; --i) {
         if (history[i] != draft[0] || history[i-1] != history[n-1] || history[i-2] != history[n-2]) continue;
         const bool distant = i < n - 256;
         if (distant && (i < 3 || history[i-3] != history[n-3])) continue;
-        for (size_t j = 1; j < draft.size(); ++j) {
-            draft[j] = history[i+j];
-            if (llama_vocab_is_eog(vocab, draft[j])) return Match::None;
-        }
-        return distant ? Match::Distant : Match::Recent;
+        // Prefer the longest matching record. Keep the newest on ties.
+        int length = 3;
+        while (length <= i && length < 32 && history[i-length] == history[n-length]) ++length;
+        if (length <= best) continue;
+        best = length;
+        start = i;
+        if (best == 32) break;
     }
-    return Match::None;
+    if (start < 0) return Match::None;
+    for (size_t j = 1; j < draft.size(); ++j) {
+        draft[j] = history[start+j];
+        if (llama_vocab_is_eog(vocab, draft[j])) return Match::None;
+    }
+    return start < n - 256 ? Match::Distant : Match::Recent;
 }
 
 // A repeated record can change by one vocabulary ID per column. Require
@@ -660,6 +668,37 @@ void check_ring(Decoder & engine, Input ids) {
     auto tail = engine.prepare_prompt(prompt, true);
     if (tail.size() != 1 || !match("ring-restore", 257, engine.append(tail), expected))
         throw runtime_error("compact KV checkpoint mismatch");
+
+    if (!engine.can_verify()) return;
+    // Cross the ring wrap, reject each possible prediction, then compare
+    // the following single step with the same compact history.
+    auto prepare = [&] {
+        engine.reset();
+        engine.append(ids.first(256), false);
+        engine.append(ids.first(125), false);
+        if (engine.can_verify()) throw runtime_error("draft crosses compact tile boundary");
+        return greedy(engine.append(ids.first(3)));
+    };
+    Draft draft{prepare()};
+    std::array<std::vector<float>, Decoder::verify_rows> after;
+    auto scores = engine.append({draft.data(), 1});
+    Draft winners;
+    for (int i = 0; i < Decoder::verify_rows; ++i) {
+        winners[i] = greedy(scores);
+        if (i + 1 < Decoder::verify_rows) draft[i + 1] = winners[i];
+        scores = engine.append({&winners[i], 1});
+        after[i].assign(scores.begin(), scores.end());
+    }
+    for (int keep = 1; keep <= Decoder::verify_rows; ++keep) {
+        auto test = draft;
+        if (keep < Decoder::verify_rows) test[keep] = draft[keep] ? 0 : 1;
+        if (prepare() != draft.front()) throw runtime_error("compact seed mismatch");
+        auto verified = engine.verify(test);
+        if (verified.committed != keep || verified.next != winners[keep - 1] || engine.position() != 384 + keep)
+            throw runtime_error("compact draft mismatch");
+        if (!match("ring-verify", 385 + keep, engine.append({&verified.next, 1}), after[keep - 1]))
+            throw runtime_error("compact draft state mismatch");
+    }
 }
 
 void check(Decoder & engine, Reference & ref, Input ids, int capacity) {
@@ -1045,7 +1084,8 @@ void worker(Decoder & engine, const llama_model * model, const char * projector,
         string answer;
         ReplyText text;
         text.buffer = &answer;
-        const bool lookup = !has_image && !grammar && limit >= Decoder::verify_rows && engine.can_verify();
+        // A boundary can block the first draft without blocking the reply.
+        const bool lookup = !has_image && !grammar && limit >= Decoder::verify_rows && engine.supports_drafts();
         const auto reply = generate(engine, vocab, first, capacity, limit, text, lookup ? &ids : nullptr, grammar.get());
         return json{{"content", answer}, {"prompt_tokens", used}, {"completion_tokens", reply.generated},
                     {"finish_reason", std::string_view(reply.stop) == "eog" ? "stop" : "length"}};

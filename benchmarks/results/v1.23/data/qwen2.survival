@@ -1,0 +1,166 @@
+A100 workers=4 MiB=2048 GB/s=29.66 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=coupling
+A100 workers=4 MiB=2048 GB/s=30.23 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=stress
+A100 workers=4 MiB=2048 GB/s=30.22 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=activation
+A100 workers=6 MiB=2048 GB/s=28.03 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=coupling
+A100 workers=6 MiB=2048 GB/s=28.20 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=stress
+A100 workers=6 MiB=2048 GB/s=28.19 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=activation
+A100 workers=8 MiB=2048 GB/s=23.31 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=coupling
+A100 workers=8 MiB=2048 GB/s=23.45 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=stress
+A100 workers=8 MiB=2048 GB/s=23.45 errors=0 first_xor=0 low256=0 high256=0 set_bits=0 cleared_bits=0 pattern=activation
+ggml-spacemit: num_cores=8, core_ids=8,9,10,11,12,13,14,15, arch_id=0xa064, vlen=128, shared_mem=393216, use_ime1=0, use_ime2=1
+SPACEMIT_PERFER_CORE_ID is set, perferred core ids: 8,9,10,11,12,13,14,15
+CPU_RISCV64_SPACEMIT: tcm is available, blk_size: 393216, blk_num: 8, is_fake_tcm: 0
+CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 8, perfer_core_arch_id: a064, exclude_main_thread: 0, use_ime1: 0, use_ime2: 1, mem_backend: HPAGE, cpu_mask: ff00, aicpu_id_offset: 8
+SPACEMIT0 weights=1431688320 state=33450240 bytes kv=fp16
+executor load=2.159s
+coarse 1293 1107
+coarse 1293 1055
+coarse 1294 1171
+coarse 1293 1130
+coarse 1293 1204
+coarse 1294 1006
+coarse 1294 1156
+coarse 1293 1229
+coarse 1293 1273
+coarse 1293 1203
+coarse 1293 1277
+coarse 1294 1230
+coarse 1293 751
+coarse 1294 858
+coarse 1293 997
+coarse 1294 876
+coarse 1293 913
+coarse 1293 1155
+coarse 1293 724
+coarse 1293 544
+coarse 1293 507
+coarse 1294 612
+coarse 1294 521
+coarse 1293 938
+coarse 1294 1287
+coarse 1293 1293
+coarse 1293 1293
+coarse 1293 1293
+coarse 1293 1293
+coarse 1294 1293
+coarse 1293 443
+coarse 1294 492
+coarse 1293 548
+coarse 1293 559
+coarse 1294 350
+coarse 1293 863
+coarse 1294 942
+coarse 1293 1179
+coarse 1294 1060
+coarse 1293 1052
+coarse 1293 1197
+coarse 1293 969
+coarse 1293 1070
+coarse 1293 808
+coarse 1294 882
+coarse 1294 832
+coarse 1293 969
+coarse 1293 1169
+coarse 1294 1290
+coarse 1293 1290
+coarse 1294 1287
+coarse 1293 1293
+coarse 1293 1290
+coarse 1293 1291
+coarse 1293 1286
+coarse 1293 1265
+coarse 1294 1243
+coarse 1293 1286
+coarse 1294 1270
+coarse 1293 1252
+coarse 1293 1293
+coarse 1294 1281
+coarse 1293 1280
+coarse 1293 1291
+coarse 1293 1279
+coarse 1294 1277
+coarse 1293 126
+coarse 1293 315
+coarse 1293 165
+coarse 1294 129
+coarse 1293 122
+coarse 1294 134
+coarse 1293 1247
+coarse 1294 1208
+coarse 1293 1247
+coarse 1293 1170
+coarse 1294 1134
+coarse 1293 1138
+coarse 1294 912
+coarse 1293 987
+coarse 1293 1048
+coarse 1293 775
+coarse 1293 772
+coarse 1294 759
+coarse 1293 602
+coarse 1293 382
+coarse 1293 214
+coarse 1294 312
+coarse 1293 267
+coarse 1294 246
+coarse 1294 1134
+coarse 1293 1193
+coarse 1293 1044
+coarse 1293 1095
+coarse 1294 1041
+coarse 1293 1198
+coarse 1293 1033
+coarse 1293 857
+coarse 1294 873
+coarse 1293 818
+coarse 1293 1101
+coarse 1294 789
+coarse 1293 102
+coarse 1294 111
+coarse 1293 137
+coarse 1293 176
+coarse 1293 562
+coarse 1294 133
+coarse 1293 1165
+coarse 1293 1272
+coarse 1294 1234
+coarse 1293 1247
+coarse 1293 1277
+coarse 1294 1204
+coarse 1294 30
+coarse 1293 28
+coarse 1293 34
+coarse 1293 25
+coarse 1294 29
+coarse 1293 117
+coarse 1294 23
+coarse 1293 23
+coarse 1293 39
+coarse 1294 28
+coarse 1293 124
+coarse 1293 22
+coarse 1294 154
+coarse 1294 185
+coarse 1293 159
+coarse 1293 217
+coarse 1293 160
+coarse 1293 450
+coarse 1293 37
+coarse 1294 5
+coarse 1294 9
+coarse 1293 14
+coarse 1293 3
+coarse 1293 7
+coarse 1293 71
+coarse 1293 50
+coarse 1294 101
+coarse 1293 359
+coarse 1293 359
+coarse 1294 165
+coarse 1294 256
+coarse 1293 215
+coarse 1294 275
+coarse 1293 246
+coarse 1293 554
+coarse 1293 304
+device scratch=3290432 bytes

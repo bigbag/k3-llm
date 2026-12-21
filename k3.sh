@@ -105,7 +105,8 @@ K3_KV8=compact stores old tiles permanently in INT8 during prefill and
 decode, with a 384-row FP16 ring. Requires eight A100s and G2/G4/G8/G16
 with at least two KV heads throughout. G16 supports 64- and 128-wide heads.
 Context lengths need no tile alignment.
-It saves state memory, changes logits and disables draft verification.
+It saves state memory and can change logits. Eligible non-MoE models
+can verify drafts with compact KV. Use K3_NEXTN=1 to try NextN on qwen2.
 After build, test-q6 checks direct Q6_K projections on eight A100s against
 dequantized synthetic GGUF blocks without a model. It tests the installed
 gemv.o, including single-token, draft and prefill batches.

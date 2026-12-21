@@ -1,0 +1,13 @@
+case,trial,ms,input,generated,stop,answer
+python,0,4327.554,1023,48,length,"""```python\ndef binary_search(arr, target):\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if arr"""
+prose,0,2276.983,1019,48,length,"""It is impossible to describe how a compass works because **the text you provided contains no information about compasses.**\n\nThe text you pasted is a repetitive loop of the sentence: *\""The pump is working.\""*\n\nThis appears to be"""
+sequence,0,1854.913,1030,48,length,"""1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n"""
+python,1,4278.921,1023,48,length,"""```python\ndef binary_search(arr, target):\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if arr"""
+prose,1,2275.77,1019,48,length,"""It is impossible to describe how a compass works because **the text you provided contains no information about compasses.**\n\nThe text you pasted is a repetitive loop of the sentence: *\""The pump is working.\""*\n\nThis appears to be"""
+sequence,1,1853.378,1030,48,length,"""1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n"""
+python,2,4281.066,1023,48,length,"""```python\ndef binary_search(arr, target):\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if arr"""
+prose,2,2276.537,1019,48,length,"""It is impossible to describe how a compass works because **the text you provided contains no information about compasses.**\n\nThe text you pasted is a repetitive loop of the sentence: *\""The pump is working.\""*\n\nThis appears to be"""
+sequence,2,1854.232,1030,48,length,"""1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n"""
+python,3,4277.213,1023,48,length,"""```python\ndef binary_search(arr, target):\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if arr"""
+prose,3,2274.357,1019,48,length,"""It is impossible to describe how a compass works because **the text you provided contains no information about compasses.**\n\nThe text you pasted is a repetitive loop of the sentence: *\""The pump is working.\""*\n\nThis appears to be"""
+sequence,3,1854.31,1030,48,length,"""1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n"""

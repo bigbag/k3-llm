@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify greedy drafts with compact KV on supported dense and hybrid models. Prefer longer matches for repeated text. See the [K3 results](benchmarks/results/v1.23/README.md).
+
 - Reuse compact KV for text requests with `cache_prompt: true`. Skip NextN when most recent tokens fall outside its first prediction window. See the [measurements and limits](benchmarks/results/v1.16/README.md).
 
 - Use verified drafts for regular token sequences in greedy text generation. The decoder commits only the tokens that match its own greedy choices.

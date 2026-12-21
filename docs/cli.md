@@ -57,13 +57,13 @@ The catalog IDs `mini` and `ocr` select the matching projector. When you supply 
 | `K3_WORKERS=screened` | Requires `build-screened`. Tests physical memory blocks and allocates the full KV cache at startup. This is an explicit mode, not a fallback for a failed probe. Do not use for `compare`, `reference` or `reference-greedy`. |
 | `K3_WORKERS=1` through `8` | Selects a fixed A100 worker count without the automatic preflight probe. Checks and measurements generally default to `8`. |
 | `K3_WORKERS=x100` | Diagnostic mode. Requires `build-x100`. Some features, including decision encoders, require A100. |
-| `K3_NEXTN=1` | Enable experimental verified NextN drafts for compatible Qwen3.5 text models. Use eight A100 workers and FP16 KV. Try `K3_NEXTN=1 ./k3.sh chat qwen2 4096`. Off by default. |
+| `K3_NEXTN=1` | Enable experimental verified NextN drafts for compatible Qwen3.5 text models. Use eight A100 workers and FP16 or compact KV. Try `K3_KV8=compact K3_NEXTN=1 ./k3.sh chat qwen2 4096`. Off by default. |
 | `K3_MEMORY_PERCENT=1..100` | Limits the screened memory budget to a share of Linux `MemAvailable`. Default `80`; at least 2 GiB remains reserved for Linux. This is not an RSS limit. |
 | `K3_SCREEN_MIN_GIB` | Optional screened physical address floor. Use only with measurements on your board. It requires `sudo -n` for the physical page lookup. It does not pin pages and can prevent allocation. |
 
 Stop on a memory error. These checks do not cover every allocation or memory access. In particular they do not guard every SDK reference or projector buffer.
 
-`chat` and `plan` select compact INT8 KV automatically for eligible full-attention MoE models with 16 query heads per KV head, head width 128 and at least two KV heads per layer, with eight A100 workers and a context of at least 8192 tokens. `cpm15` is the tested model. Other chat models, `chat-sample` and reference checks default to FP16. Check `kv=` in the plan and startup output. Set `K3_KV8=fp16` to force FP16, or `K3_KV8=compact` to request compact KV on a supported graph. Compact KV saves state memory but can change logits. It disables draft verification. The experimental setting `K3_KV8=1` reduces decode read traffic on supported graphs but does not reduce reserved RAM. Do not use it for `cpm15`.
+`chat` and `plan` select compact INT8 KV automatically for eligible full-attention MoE models with 16 query heads per KV head, head width 128 and at least two KV heads per layer, with eight A100 workers and a context of at least 8192 tokens. `cpm15` is the tested model. Other chat models, `chat-sample` and reference checks default to FP16. Check `kv=` in the plan and startup output. Set `K3_KV8=fp16` to force FP16, or `K3_KV8=compact` to request compact KV on a supported graph. Compact KV saves state memory but can change logits. It supports verified drafts on eligible non-MoE models. The experimental setting `K3_KV8=1` disables drafts and reduces decode read traffic on supported graphs but does not reduce reserved RAM. Do not use it for `cpm15`.
 
 ## Checks and measurements
 

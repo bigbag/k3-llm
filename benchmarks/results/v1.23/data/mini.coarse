@@ -1,0 +1,77 @@
+ggml-spacemit: num_cores=8, core_ids=8,9,10,11,12,13,14,15, arch_id=0xa064, vlen=128, shared_mem=393216, use_ime1=0, use_ime2=1
+SPACEMIT_PERFER_CORE_ID is set, perferred core ids: 8,9,10,11,12,13,14,15
+CPU_RISCV64_SPACEMIT: tcm is available, blk_size: 393216, blk_num: 8, is_fake_tcm: 0
+CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 8, perfer_core_arch_id: a064, exclude_main_thread: 0, use_ime1: 0, use_ime2: 1, mem_backend: HPAGE, cpu_mask: ff00, aicpu_id_offset: 8
+SPACEMIT0 weights=619022976 state=27158784 bytes kv=fp16
+executor load=1.556s
+replay checks=102 drift=0 changed_logits=0 top_changes=0 first_position=0
+coarse 1939 969
+coarse 1938 1438
+coarse 1938 1838
+coarse 1938 1140
+coarse 1938 1445
+coarse 1939 404
+coarse 1938 519
+coarse 1938 873
+coarse 1938 739
+coarse 1939 691
+coarse 1938 1369
+coarse 1938 909
+coarse 1938 1152
+coarse 1938 564
+coarse 1939 476
+coarse 1938 420
+coarse 1938 1930
+coarse 1939 1733
+coarse 1938 1842
+coarse 1938 1937
+coarse 1939 482
+coarse 1938 587
+coarse 1938 1415
+coarse 1938 733
+coarse 1938 5
+coarse 1938 1
+coarse 1939 11
+coarse 1938 32
+coarse 1938 38
+coarse 1938 299
+coarse 1938 95
+coarse 1939 40
+coarse 1938 1828
+coarse 1938 1935
+coarse 1939 1880
+coarse 1938 1872
+coarse 1939 376
+coarse 1938 1430
+coarse 1938 566
+coarse 1938 338
+coarse 1938 396
+coarse 1938 147
+coarse 1939 158
+coarse 1938 1207
+coarse 1939 797
+coarse 1938 1200
+coarse 1938 1813
+coarse 1938 944
+coarse 1938 969
+coarse 1939 428
+coarse 1938 553
+coarse 1938 1667
+coarse 1938 234
+coarse 1939 199
+coarse 1938 1120
+coarse 1938 551
+coarse 1938 1078
+coarse 1938 603
+coarse 1939 458
+coarse 1938 471
+coarse 1938 247
+coarse 1938 338
+coarse 1939 297
+coarse 1938 775
+coarse 1938 1890
+coarse 1938 1931
+coarse 1939 1516
+coarse 1938 1712
+greedy checks=17 exact
+device scratch=5364480 bytes

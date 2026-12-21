@@ -25,7 +25,7 @@ inline bool decode_gqa(int dim, int heads, int kv, bool gated) {
 ggml_tensor * ring_attention(ggml_context * c, ggml_tensor * storage, ggml_tensor * input,
                              ggml_tensor * k, ggml_tensor * v, ggml_tensor * slots,
                              ggml_tensor * gate, ggml_tensor * prefix, ggml_tensor * frontier, int capacity,
-                             bool commit_only = false);
+                             bool commit_only = false, bool verify = false);
 
 // Returns null for projections not handled by the fused A100 decoder.
 ggml_tensor * project_swiglu(ggml_context * c, ggml_tensor * gate, ggml_tensor * up, ggml_tensor * x,

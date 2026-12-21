@@ -59,6 +59,11 @@ def run(model, case, capacity):
                 cold = ask('cold', follow)
                 if hot != cold:
                     raise RuntimeError('cached answer differs')
+            elif case == 'compact':
+                doc = 'The pump is working. ' * 200
+                ask('python', [user(doc + '\nWrite binary search in Python. Return only code.')], True, limit=48)
+                ask('prose', [user(doc + '\nDescribe how a compass works.')], True, limit=48)
+                ask('sequence', [user(doc + '\nList the integers 1 through 50, one per line. No comments.')], True, limit=48)
             elif case == 'deep':
                 doc = 'The pump is working. ' * 6400
                 ask('python', [user(doc + '\nWrite binary search in Python. Return only code.')], True, limit=48)
@@ -71,6 +76,15 @@ def run(model, case, capacity):
                 ask('russian', [user('Объясни по-русски, почему зимой дни короче, чем летом.')], limit=48)
                 ask('chinese', [user('请用中文解释为什么天空是蓝色的。')], limit=48)
                 ask('code', [user('Write a C function that reverses a singly linked list. Code only.')], limit=48)
+            elif case == 'records':
+                rows = '\n'.join(f'{name}: current sensor status is {state}.'
+                                 for name, state in zip(('North', 'South', 'West', 'East', 'Center'),
+                                                        ('idle', 'offline', 'ready', 'active', 'unknown')))
+                ask('records', [user('Copy exactly, without comments:\n' + rows)], limit=64)
+                ask('fields', [user('Return only this CSV unchanged:\n' +
+                                    '\n'.join(f'{i},device,active,room,{room}' for i, room in
+                                              enumerate(('red', 'blue', 'green', 'yellow', 'white'))))], limit=64)
+                ask('ordinary', [user('Explain why leaves change color in autumn.')], limit=32)
             elif case == 'sustained':
                 ask('python', [user('Write binary search in Python. Return only code.')], limit=64)
                 ask('prose', [user('Describe how a compass works.')], limit=64)

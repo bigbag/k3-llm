@@ -1,5 +1,7 @@
 # k3-llm benchmarks — K3 with 32 GiB
 
+See [v1.17–v1.23](results/v1.23/README.md) for compact draft verification, repeated records, greedy SDK comparisons, memory traffic, MoE and deep prefill.
+
 See [v1.12–v1.16](results/v1.16/README.md) for compact prompt reuse, NextN coverage, rejected kernel changes and the [current five-model comparison](../README.md#v116-against-the-sdk) without token selection.
 
 See the [integration audit](results/integration/README.md) for six greedy comparisons with SPACEMIT0, NextN on and off, and cached requests with 32000 reused tokens.

@@ -1,0 +1,13 @@
+case,trial,ms,input,generated,stop,answer
+records,0,1421.59,63,44,stop,"""North: current sensor status is idle.\nSouth: current sensor status is offline.\nWest: current sensor status is ready.\nEast: current sensor status is active.\nCenter: current sensor status is unknown."""
+fields,0,1594.141,68,49,stop,"""0,device,active,room,red\n1,device,active,room,blue\n2,device,active,room,green\n3,device,active,room,yellow\n4,device,active,room,white"""
+ordinary,0,1759.097,21,32,length,"""The reason leaves change color in autumn is a fascinating biological process driven by the interaction between **photosynthesis**, **temperature**, and **water availability**.\n\nHere is"""
+records,1,1404.824,63,44,stop,"""North: current sensor status is idle.\nSouth: current sensor status is offline.\nWest: current sensor status is ready.\nEast: current sensor status is active.\nCenter: current sensor status is unknown."""
+fields,1,1585.225,68,49,stop,"""0,device,active,room,red\n1,device,active,room,blue\n2,device,active,room,green\n3,device,active,room,yellow\n4,device,active,room,white"""
+ordinary,1,1760.699,21,32,length,"""The reason leaves change color in autumn is a fascinating biological process driven by the interaction between **photosynthesis**, **temperature**, and **water availability**.\n\nHere is"""
+records,2,1405.644,63,44,stop,"""North: current sensor status is idle.\nSouth: current sensor status is offline.\nWest: current sensor status is ready.\nEast: current sensor status is active.\nCenter: current sensor status is unknown."""
+fields,2,1585.135,68,49,stop,"""0,device,active,room,red\n1,device,active,room,blue\n2,device,active,room,green\n3,device,active,room,yellow\n4,device,active,room,white"""
+ordinary,2,1760.851,21,32,length,"""The reason leaves change color in autumn is a fascinating biological process driven by the interaction between **photosynthesis**, **temperature**, and **water availability**.\n\nHere is"""
+records,3,1404.783,63,44,stop,"""North: current sensor status is idle.\nSouth: current sensor status is offline.\nWest: current sensor status is ready.\nEast: current sensor status is active.\nCenter: current sensor status is unknown."""
+fields,3,1585.066,68,49,stop,"""0,device,active,room,red\n1,device,active,room,blue\n2,device,active,room,green\n3,device,active,room,yellow\n4,device,active,room,white"""
+ordinary,3,1760.232,21,32,length,"""The reason leaves change color in autumn is a fascinating biological process driven by the interaction between **photosynthesis**, **temperature**, and **water availability**.\n\nHere is"""

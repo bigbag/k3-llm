@@ -48,6 +48,7 @@ public:
     static constexpr int verify_rows = 4;
     static constexpr int first_draft_vocab = 16384;
     struct Verified { int committed; llama_token next; };
+    bool supports_drafts() const;
     bool can_verify() const;
     // Supply one shifted token for each committed hidden row, newest last.
     // Only the shifted inputs advance past. The rest are speculative.

@@ -20,6 +20,8 @@ The [v1.16 comparison](#v116-against-the-sdk) measures full logits without token
 
 The version numbers below identify test cycles, not binary releases. Each comparison uses a warm worker and its own control. Do not add the gains.
 
+- [v1.17–v1.23: compact verification and repeated records](benchmarks/results/v1.23/README.md). With `K3_KV8=compact K3_NEXTN=1`, Qwen took 18–38% less time on three requests than v1.16 with compact KV alone. Without NextN, longer matches saved 9–10% on repeated fields in FP16. Ordinary prose did not benefit from longer matches.
+
 - [v1.12–v1.16: compact prompt reuse and NextN](benchmarks/results/v1.16/README.md). With compact KV and `cache_prompt: true`, a Qwen3.5 2B follow-up reused 3968 tokens. It took 345 ms instead of 10.91 s. The first read still took about 11 s. Separately, skipping some NextN predictions saved 5.26% on one Chinese prompt but added 1.84% on one Japanese prompt.
 
 - [v1.11: deep verification](benchmarks/results/v1.11/README.md). Shared KV tiles reduced the time for four perfect draft checks by 10.37% at a synthetic depth of 65536. The gain on cached requests was below 0.4% at 4K and 3.41–4.38% at 32K.

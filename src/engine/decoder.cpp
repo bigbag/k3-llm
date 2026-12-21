@@ -638,7 +638,7 @@ struct Model {
         });
         const char * predict = std::getenv("K3_NEXTN");
         nextn = predict && string_view(predict) == "1" && (reply_limit > 0 || planning) &&
-                mtp == 1 && lookahead && kv.back() && !force_kv8 && capacity >= bucket;
+                mtp == 1 && lookahead && kv.back() && kv_mode != "1" && capacity >= bucket;
         weights = arena(count);
         const size_t start = gguf_get_data_offset(meta.get());
         auto source = [&](Tensor t) {
@@ -901,7 +901,7 @@ struct Model {
         #pragma omp parallel for schedule(dynamic) if(accel)
         for (size_t i = 0; i < uploads.size(); ++i) uploads[i].run(file);
         madvise(const_cast<char *>(file.data), file.bytes, MADV_DONTNEED);
-        lookahead = lookahead && sdk_tiles && split_head && !mixed_kv;
+        lookahead = lookahead && sdk_tiles && split_head && (!mixed_kv || ring_kv);
         if (correct) fprintf(stderr, "Q41 offset correction: %zu matrices\n", residuals.size());
 
         cache.reset(ggml_backend_alloc_ctx_tensors(state.get(), device.get()));
@@ -1686,7 +1686,8 @@ struct Plan {
         Tensor gate = gated ? ggml_sigmoid(c, ggml_cont_2d(c, split(dim), heads * dim, n)) : nullptr;
         if (model.separate_gate) gate = ggml_sigmoid(c, project(x, "attn_gate.weight", heads * dim));
         if (ring_slots) {
-            Tensor pv = ring_attention(c, m.k, q, k, v, slots, gate, m.prefix, m.packed, span);
+            Tensor pv = ring_attention(c, m.k, q, k, v, slots, gate, m.prefix, m.packed, span,
+                                       false, projection == Projection::Verify);
             return project(pv, "attn_output.weight", model.width);
         }
         if (model.cpu && !model.sliding_window) {
@@ -2015,9 +2016,12 @@ struct Plan {
             auto ring = static_cast<int32_t *>(ring_slots->data);
             for (int j = 0; j < n; ++j) ring[j] = indices[j] % kv8::ring_rows;
         } else {
-            // SDK attention and multi-row prompts cannot consume in-place INT8 tiles.
-            if (start && (mask || (model.mixed_kv && n > 1))) model.unpack_keys();
-            model.prepare_kv(start + n, span);
+            // NextN has its own initialized FP16 cache. Never unpack the
+            // main decoder's compact ring into the prediction window.
+            if (!prior) {
+                if (start && (mask || (model.mixed_kv && n > 1))) model.unpack_keys();
+                model.prepare_kv(start + n, span);
+            }
         }
         if (mask || sliding_mask) update_mask(start);
         compute();
@@ -2466,11 +2470,15 @@ bool Decoder::predict(std::span<const llama_token> shifted, int & past,
     return true;
 }
 
+bool Decoder::supports_drafts() const { return impl->model.lookahead; }
+
 bool Decoder::can_verify() const {
     // A different split-KV span can change FP32 reduction order even
     // for the first row of a perfectly causal batch.
-    return impl->model.lookahead && impl->used + verify_rows <= impl->model.capacity &&
-           impl->used % bucket + verify_rows <= bucket;
+    return supports_drafts() && impl->used + verify_rows <= impl->model.capacity &&
+           impl->used % bucket + verify_rows <= bucket &&
+           (!impl->model.ring_kv ||
+            kv8::cold_rows(impl->used + 1) == kv8::cold_rows(impl->used + verify_rows));
 }
 
 Decoder::Verified Decoder::verify(std::span<const llama_token, verify_rows> tokens) {
@@ -2482,8 +2490,8 @@ Decoder::Verified Decoder::verify(std::span<const llama_token, verify_rows> toke
         next = winner(candidates.subspan(n * 2 * head_readers, 2 * head_readers), impl->vocab);
         ++n;
     } while (n < verify_rows && tokens[n] == next);
-    // M4 never advances the packed K frontier. Future SET_ROWS overwrites
-    // stale slots; the causal mask hides them until then.
+    // The compact frontier depends only on the first (committed) row.
+    // Future SET_ROWS overwrites rejected rows before attention sees them.
     impl->prefill->commit(n);
     impl->committed = n;
     impl->used -= verify_rows - n;

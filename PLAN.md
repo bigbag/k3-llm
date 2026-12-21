@@ -1,5 +1,43 @@
 # k3-llm plan for SpacemiT K3 with 32 GiB
 
+## v1.17–v1.23 — generation, memory and long input
+
+**Status: all seven steps complete.** See the [results and limits](benchmarks/results/v1.23/README.md). Compare with `4f77c03` on one isolated K3. No publication, service or board changes. Stop on a memory error. Use the existing gates: three trials after warm-up, at least 5% less time outside variation on a target, no unrelated regression above 3% outside variation. Require exact output when arithmetic is unchanged.
+
+1. v1.17: check PMU coverage, IPC, cache misses and DDR. Compare eight A100 readers with and without concurrent X100 traffic.
+2. v1.18: test a coarse rejection level before the exact vocabulary scan. Measure candidate survival before changing the layout.
+3. v1.19: verify drafts with compact KV. Keep the same attention reduction order and tile boundary as single steps. Check partial commits and ring wrap.
+4. v1.20: test a model-independent predictor without NextN. Include the cost of rejected predictions.
+5. v1.21: measure expert reuse in MoE batches. Test grouping on a full model.
+6. v1.22: test a different softmax and packing schedule for deep prefill. Check the full output.
+7. v1.23: compare with the SDK and v1.16. Check replay, worker flows, memory and results. Stop here.
+
+v1.17 complete. [PMU](benchmarks/results/v1.23/data/pmu) on cores 8–15 gave 0.34 IPC and 34.18% L1 data load misses over the full greedy benchmark. No DDR PMU or LLC misses available. One streaming X100 reader reduced checked A100 reads from 23.25 to 19.35 GB/s. These are not DRAM counters.
+
+v1.18: simulate the top three weight bits, upper-bound the remaining bits, then refine surviving N32 tiles exactly. Measure survival at the true winning score. Reject if even ideal panel traffic cannot justify the extra level.
+
+v1.18 complete. Reject a third level. At the exact winning score, 57% of Qwen and 67% of MiniCPM-V tiles survived on prose. With a separate fourth bit, the ideal savings on the v1.7 whole-step panel counts are under 3%, before any extra unpacking or reads.
+
+v1.19: assign one compact decode job per draft row and KV split. Skip groups that cross a compression boundary. Test rejected rows, full acceptance, ring wrap, prompt reuse and complete replies against compact single steps.
+
+v1.19 complete. Compact verification matched all four commit lengths after wrap on Qwen and MiniCPM-V. Sequence time fell 33% and 29%. With NextN, Qwen Python time fell 34%. Keep the change.
+
+v1.20: choose the longest matching suffix up to 32 tokens instead of the most recent triple. Test repeated fields with different values, prose and code without NextN.
+
+v1.20 complete. Keep longest suffix selection. Both models saved 9–10% on repeated fields. No control lost 1%.
+
+v1.21: count routes per active expert in a real prefill. Test more M8 groups per weight panel where the input fits in TCM.
+
+v1.21 complete. The LFM2 8B Q8 banks used about 26 of 32 experts per 128 tokens. Grouping up to 32 rows saved 3.6% at PP256. Neither 16 nor 64 rows improved on that. Keep the existing schedule.
+
+v1.22: separate the maxima and probability passes on complete attention tiles. Use two adjacent 128-row batches after a synthetic prefix. Check every final logit, not only the winner.
+
+v1.22 complete. Reject the extra pass. Both variants took 437 ms for the final 128 tokens at 16384 slots. All output bytes matched.
+
+v1.23: compare the selected worker with v1.16 on compact history, FP16 records and controls. Compare fixed greedy inputs with SPACEMIT0. Check SDK logits, replay, memory and worker flows.
+
+v1.23 complete. All 48 request pairs and 42 SDK comparisons matched. Five replay runs, four worker flows, sampling and memory checks passed. Keep compact verification and longest suffix lookup. Stop here.
+
 ## v1.12–v1.16 — generation and context on K3
 
 **Status: all six steps complete.** See the [results and limits](benchmarks/results/v1.16/README.md). Control: `fc2bdb4`. No publication, service or clock changes.
