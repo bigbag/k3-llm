@@ -1801,6 +1801,16 @@ struct Plan {
     }
 
     Tensor type_row = nullptr;
+    // Projection only. A grammar rejection must not replay recurrent or KV writes.
+    explicit Plan(Model & model) : model(model), n(1), span(0), projection(Projection::Logits),
+                                  pos(nullptr), slots(nullptr) {
+        input = ggml_new_tensor_2d(c, GGML_TYPE_F32, model.width, 1);
+        logits = ggml_mul_mat(c, model.output, input);
+        ggml_set_output(logits);
+        store(logits);
+        allocate();
+    }
+
     Plan(Model & model, int n, int span, Projection projection, int outputs = 0)
         : model(model), n(n), span(span), projection(projection) {
         const bool emit = projection != Projection::None;
@@ -1849,6 +1859,8 @@ struct Plan {
         if (emit) {
             prefix.clear();
             auto x = norm(h, model.mixer == Mixer::ShortConv && !model.sliding_window ? "token_embd_norm.weight" : "output_norm.weight");
+            // Keep the normalized row live for a possible full vocabulary pass.
+            if (projection == Projection::Candidates && n == 1) ggml_set_output(x);
             if (projection == Projection::Verify) draft = ggml_new_tensor_1d(c, GGML_TYPE_I32, n);
             logits = projection == Projection::Logits ? ggml_mul_mat(c, model.output, x)
                                                        : project_candidates(c, model.output, x, draft);
@@ -2087,7 +2099,7 @@ std::span<const float> DecisionEncoder::classify(std::span<const llama_token> to
 
 struct Decoder::Impl {
     Model model;
-    std::unique_ptr<Plan> prefill, decode, bulk;
+    std::unique_ptr<Plan> prefill, decode, bulk, retry, spare;
     std::vector<llama_token> prefix;
     std::unique_ptr<std::byte[]> recurrent;
     int vocab, used = 0, next_pos = 0;
@@ -2107,10 +2119,24 @@ struct Decoder::Impl {
         // graph. Keep its scratch separate from the variable final batch.
         const bool bulk_prompt = model.ring_kv && n == batch && projection == Projection::None;
         auto & p = n == 1 ? decode : bulk_prompt ? bulk : prefill;
-        if (!p || p->n != n || p->span != span || p->projection != projection) {
-            p.reset();
-            p = std::make_unique<Plan>(model, n, span, projection);
+        auto matches = [&](const auto & plan) {
+            return plan && plan->n == n && plan->span == span && plan->projection == projection;
+        };
+        if (matches(p)) return *p;
+        if (n > 1) {
+            // Keep one more short greedy prompt. Only the graph and scratch
+            // stay here. The sequence state belongs to the model.
+            if (projection == Projection::Candidates && n <= 32 && span <= bucket && !model.experts) {
+                if (matches(spare)) {
+                    p.swap(spare);
+                    return *p;
+                }
+                if (p && p->projection == projection && p->n <= 32 && p->span == span)
+                    spare = std::move(p);
+            } else spare.reset();
         }
+        p.reset();
+        p = std::make_unique<Plan>(model, n, span, projection);
         return *p;
     }
 };
@@ -2121,7 +2147,7 @@ Decoder::~Decoder() = default;
 int Decoder::position() const { return impl->used; }
 size_t Decoder::scratch_bytes() const {
     size_t bytes = 0;
-    for (auto p : {impl->prefill.get(), impl->decode.get(), impl->bulk.get()}) {
+    for (auto p : {impl->prefill.get(), impl->decode.get(), impl->bulk.get(), impl->retry.get(), impl->spare.get()}) {
         if (p) bytes += ggml_backend_sched_get_buffer_size(p->sched.get(), impl->model.device.get());
     }
     return bytes;
@@ -2250,7 +2276,7 @@ std::span<const float> Decoder::append(std::span<const llama_token> tokens, bool
     return impl->append(tokens, emit ? Projection::Logits : Projection::None);
 }
 
-std::span<const float> Decoder::prompt(std::span<const llama_token> tokens, bool cache) {
+std::span<const llama_token> Decoder::prepare_prompt(std::span<const llama_token> tokens, bool cache) {
     auto & s = *impl;
     auto & m = s.model;
     if (tokens.empty() || tokens.size() >= size_t(m.capacity)) throw std::invalid_argument("prompt exceeds context");
@@ -2258,7 +2284,7 @@ std::span<const float> Decoder::prompt(std::span<const llama_token> tokens, bool
     const size_t boundary = (tokens.size() - 1) / batch * batch;
     if (!cache || !boundary || m.mixed_kv || (m.sliding_window && m.sliding_rows < m.capacity)) {
         reset();
-        return append(tokens);
+        return tokens;
     }
     // K/V stay in their original slots. Only convolution and delta states
     // change in place. Restore transposed FP16 keys before overwriting the tail.
@@ -2292,7 +2318,7 @@ std::span<const float> Decoder::prompt(std::span<const llama_token> tokens, bool
         checkpoint(true);
         s.prefix.assign(tokens.begin(), tokens.begin() + boundary);
     }
-    return append(tokens.subspan(boundary));
+    return tokens.subspan(boundary);
 }
 
 static llama_token winner(std::span<const float> candidates, int vocab) {
@@ -2305,6 +2331,21 @@ static llama_token winner(std::span<const float> candidates, int vocab) {
 llama_token Decoder::append_greedy(std::span<const llama_token> tokens) {
     if (!impl->model.split_head) return greedy(append(tokens));
     return winner(impl->append(tokens, Projection::Candidates), impl->vocab);
+}
+
+std::span<const float> Decoder::last_logits() {
+    auto & s = *impl;
+    auto output = s.decode->logits;
+    if (s.model.split_head) {
+        if (!s.retry) s.retry = std::make_unique<Plan>(s.model);
+        auto & p = *s.retry;
+        auto row = output->src[1];
+        GGML_ASSERT(ggml_is_contiguous(row) && ggml_nelements(row) == s.model.width);
+        std::memcpy(p.input->data, row->data, ggml_nbytes(row));
+        p.compute();
+        output = p.logits;
+    }
+    return {static_cast<const float *>(output->data), size_t(s.vocab)};
 }
 
 bool Decoder::can_verify() const {

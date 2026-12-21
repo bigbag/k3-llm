@@ -59,6 +59,12 @@ def run(model, case, capacity):
                 cold = ask('cold', follow)
                 if hot != cold:
                     raise RuntimeError('cached answer differs')
+            elif case == 'decode':
+                short = [user('Say blue. One word only.')]
+                ask('short', short, limit=4)
+                ask('same_shape', [user('Say green. One word only.')], limit=4)
+                ask('ordinary', [user('Explain how a compass works in simple English.')], limit=24)
+                ask('changed_shape', short, limit=4)
             elif case in ('generate', 'draft'):
                 copy = 'The upstream sensor is offline. Record the timestamp and check the power cable before you restart the controller. Do not erase the event log. Keep a copy of the original log on the host computer.'
                 if case == 'draft':

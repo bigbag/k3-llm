@@ -46,6 +46,8 @@ Set `cache_prompt: true` for adjacent requests from a single trusted client. Alw
 - Text: the worker retains one exact token prefix and the recurrent state after the last complete intermediate batch of 128 tokens. It reuses this state only if the next prompt starts with the same tokens. A different prefix, an image request or a text request without caching discards the checkpoint. Compact or mixed KV and a sliding ring bypass this cache.
 - Images: the worker keeps at most two embeddings of up to 1 MiB each. The key is the SHA-256 of the image file bytes. Images that produce multiple chunks bypass the cache. Omit the flag or set it to `false` to bypass image lookup and insertion without erasing previous images.
 
+For unconstrained text, the worker can reuse two short computation graphs even when `cache_prompt` is false. This does not reuse tokens or answers. See [execution paths](optimization.md).
+
 On supported text models the worker verifies short drafts from repeated text in the last 8192 tokens of the request and reply. After two distant drafts with no accepted prediction, it searches only the last 256 tokens for the rest of the reply. It does not use drafts for images or strict JSON. For JSON it checks the highest scores first and searches all tokens if necessary.
 
 Cortex can request a strict `json_schema` response format. This example constrains the reply to an object with one required string field:

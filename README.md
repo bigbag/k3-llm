@@ -14,7 +14,18 @@ Run `make` for help. The Makefile calls `k3.sh` for native builds. Use `make bui
 
 ## Performance on K3
 
+### Current source builds
+
+The version numbers below identify test cycles, not binary releases. Each comparison uses a warm worker and its own control. Do not add the gains.
+
+- [v1.5: short replies](benchmarks/results/v1.5/README.md). After a change in prompt length, a one-token reply took 177 instead of 192 ms on Qwen3.5 2B and 84 instead of 98 ms on MiniCPM-V. The worker can keep one extra small graph. The gain was less than 3% for 24-token replies.
+- [v1.4: strict JSON](benchmarks/results/v1.4/README.md). A MiniCPM-V clock image with a JSON schema took 1.66 instead of 1.79 seconds. Text requests with conflicting format instructions improved by 14% on Qwen and 35% on MiniCPM-V.
+- [v1.3: repeated text](benchmarks/results/v1.3/README.md). Qwen copied a distant passage in 2.33 instead of 3.55 seconds. The worker verifies draft tokens before it commits them.
+- [v1.2: follow-up questions](benchmarks/results/v1.2/README.md). With 384 cached tokens, a Qwen follow-up took 282 instead of 1322 ms. See [cache rules](docs/server.md) and [execution paths](docs/optimization.md).
+
 On the [v1.1 server workload](benchmarks/results/v1.1/README.md), the median request time fell from 2.23 to 1.36 seconds for adjacent image pairs and from 6.30 to 2.14 seconds for a strict JSON scene description. This compares two k3-llm builds, not the SDK. Image order in model answers was unreliable.
+
+### v0.1 baseline against the SDK
 
 The largest gain was in prompt processing. On LFM2 8B MoE, k3-llm read a short prompt 3.10 times as fast as llama.cpp SPACEMIT0. The gain in decode was 7%.
 

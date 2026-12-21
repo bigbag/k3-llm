@@ -67,7 +67,7 @@ Stop on a memory error. These checks do not cover every allocation or memory acc
 ## Checks and measurements
 
 - `check MODEL [context]` compares logits and token selection with the SDK. Use it for a new text GGUF. The screened check budgets for two copies of the model. For large models such as `cpm15`, use `replay` for a single-process stability check and run the reference separately.
-- `replay MODEL [context]` checks repeatability, not agreement with the SDK.
+- `replay MODEL [context]` checks repeatability, greedy choices and all scores recovered after single-token decode. It does not check agreement with the SDK.
 - `compare MODEL [context]` runs `reference`, `bench` and `check`. Its context defaults to `512`.
 - `bench` and `reference` time fixed tokens. `bench-greedy` and `reference-greedy` include greedy token selection. Use context `512` or larger for measurements.
 

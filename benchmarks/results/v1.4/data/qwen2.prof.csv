@@ -1,0 +1,4 @@
+case,trial,ms,input,generated,stop,answer
+plain,0,204.532,19,1,stop,"""Blue"""
+guided,0,460.752,22,5,stop,"""{\""object\"":\""blue\""}"""
+conflict,0,951.775,23,11,stop,"""{\n  \""object\"": \""blue\""\n}"""

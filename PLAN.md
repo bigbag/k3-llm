@@ -1,5 +1,55 @@
 # k3-llm plan for SpacemiT K3 with 32 GiB
 
+## v1.5 — unconstrained generation
+
+**Status: Step 4 complete. The local v1.5 cycle is closed.** See the [results and limits](benchmarks/results/v1.5/README.md). The control was the local v1.4 worker. Do not publish, change board settings or start services.
+
+1. Measure graph construction and warm worker latency on Qwen and MiniCPM-V. Hypothesis: short prompts spend material time on full vocabulary output and rebuilding plans when the input shape changes.
+2. Test exact greedy prompt selection and graph reuse. Check short replies, ordinary text and cache hits.
+3. Measure steady decode separately. Test an A100 schedule based on the measured bottleneck. Do not trade accuracy for speed.
+4. Check the combined changes, memory, worker flows, logits and controls. Save accepted and rejected results and stop.
+
+Record the hypothesis before each test. Exclude warm-up and use at least three trials. Require at least 5% lower target latency outside variation, no unrelated slowdown above 3% outside variation, exact choices and unchanged replies, counts and stops. Do not use instrumented times for acceptance.
+
+Step 1 complete. The [profile](benchmarks/results/v1.5/data/) shows about 6.5 ms per new prompt graph. MiniCPM-V took 90 ms for a short answer and 98 ms after a shape change.
+
+Step 2: use the existing exact greedy path on the final text batch without a grammar. Then test a second short graph for alternating shapes. Do not retain a second large prompt graph.
+
+Step 2 complete. Keep both changes. Short MiniCPM-V replies took 83.5 instead of 89.6 ms. After a shape change the combined gain was 14.7% on MiniCPM-V and 7.4% on Qwen. Ordinary responses improved by less than 3%.
+
+Step 3: compare four and six A100 readers for greedy vocabulary bounds. The memory probe favors four readers, but more readers can hide arithmetic. Switch the compact and dense reader counts for selection only. Compare forced TG16 and exact choices.
+
+Step 3 complete. Reject the reader change. After 256 tokens, Qwen fell from 19.22 to 18.21 tokens/s. MiniCPM-V fell from 45.13 to 44.64 tokens/s. All choices matched.
+
+Step 4: compare alternating prompts, cache hits, batch and bucket boundaries with full output. Check replay, JSON, worker flows, scratch and memory. The cached graphs must not change the sequence state.
+
+Step 4 complete. All 39 prompt checks and 48 recovered vectors matched. Worker flows, sampling and memory checks passed. Keep the two worker changes and the original A100 reader counts. Stop here.
+
+## v1.4 — output selection on K3
+
+**Status: Step 4 complete. The local v1.4 cycle is closed.** See the [results and limits](benchmarks/results/v1.4/README.md). The control was `af3cdf4`. Do not publish, start services or change board settings.
+
+1. Measure time in the A100 vocabulary projection and X100 grammar selection separately. Hypothesis: rare full scans dominate JSON selection. Count rejected probes and record the rank of each fallback winner.
+2. Test exact selection on Qwen and MiniCPM-V. Include a control where the first choice is valid and a case that rejects common tokens.
+3. Test a projection change on the A100 cluster. Compare the complete model, not only the head.
+4. Verify the combined worker, outputs, performance and memory. Record rejected paths and stop.
+
+Record each hypothesis before the test. Use three measured trials after warm-up. Keep a change only with at least 5% lower target latency outside variation, no unrelated regression above 3% outside variation and unchanged replies, counts and stops. For kernel changes compare logits or exact greedy winners. Do not time instrumented builds for acceptance.
+
+Step 1 complete. [Qwen](benchmarks/results/v1.4/data/qwen2.prof.log) and [MiniCPM-V](benchmarks/results/v1.4/data/mini.prof.log) rejected the top 50 once each. The SDK took 141 and 145 ms to filter the full vocabulary. Winners ranked 108 and 288. The split graph took 15.3 and 9.8 ms per full head. These are separate measurements.
+
+Step 2: after a top-50 miss, partition the full array at 1024 and check that group in score and token order. Restore vocabulary order on a second miss. Check ties and the fallback with the SDK grammar. Compare complete worker replies with the original build.
+
+Step 2 complete. Keep the wider probe. Conflict latency fell from 927 to 809 ms on [Qwen](benchmarks/results/v1.4/data/qwen2.wide.csv) and from 522 to 398 ms on [MiniCPM-V](benchmarks/results/v1.4/data/mini.wide.csv). Both vocabularies passed tied-score tests at ranks 1, 50, 51, 108, 288, 1024, 1025 and 2049.
+
+Step 3: use the A100 split head to find the exact greedy token during constrained decode. If the grammar rejects it, run only the full projection on the saved normalized row. Do not advance KV twice. Compare guided and conflicting requests against step 2. Reject a regression on either model.
+
+Step 3 complete. Guided JSON fell from 454 to 411 ms on [Qwen](benchmarks/results/v1.4/data/qwen2.final.csv) and from 229 to 192 ms on [MiniCPM-V](benchmarks/results/v1.4/data/mini.final.csv). No control regressed. Check the complete logit vectors before final acceptance.
+
+Step 4: compare recovered logits with full decode after every single-token step in replay. Check split and ordinary projections, constrained image requests, grammar boundaries, sampling, worker flows and memory. Compare image requests with `af3cdf4`.
+
+Step 4 complete. All 64 recovered logit vectors matched full decode. Image JSON latency fell by 6.9%. All four worker flows, sampling, grammar boundaries and memory checks passed. Keep both changes. Stop here.
+
 ## v1.3 — K3 execution paths
 
 **Status: Step 8 complete. The local v1.3 cycle is closed.** See the [measurements and limits](benchmarks/results/v1.3/README.md). Keep only the extended draft lookup. The local v1.2 worker was the control. Do not publish, start services or change board settings.

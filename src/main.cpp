@@ -185,6 +185,14 @@ class Sampler {
     llama_sampler_ptr chain;
     std::vector<llama_token_data> candidates;
     const bool constrained = false;
+
+    bool allowed(llama_token id) {
+        // Grammar apply masks a score but does not commit the token.
+        llama_token_data candidate{id, 0, 0};
+        llama_token_data_array probe{&candidate, 1, -1, false};
+        llama_sampler_apply(chain.get(), &probe);
+        return std::isfinite(candidate.logit);
+    }
 public:
     explicit Sampler(int vocab) : chain(sampling::make_chain(vocab)), candidates(vocab) {}
     Sampler(const llama_vocab * vocab, const json & schema)
@@ -196,32 +204,45 @@ public:
         llama_sampler_chain_add(chain.get(), filter);
         llama_sampler_chain_add(chain.get(), llama_sampler_init_greedy());
     }
-    llama_token select(Output logits) {
+    llama_token select(Output logits, bool rejected_best = false) {
         if (logits.size() != candidates.size()) throw runtime_error("invalid sampling logits");
         size_t count;
         if (constrained) {
-            // An allowed global maximum is also the constrained maximum.
-            // apply does not advance the grammar. Only accept commits a token.
-            const auto best = greedy(logits);
-            llama_token_data candidate{best, logits[best], 0};
-            llama_token_data_array probe{&candidate, 1, -1, false};
-            llama_sampler_apply(chain.get(), &probe);
-            if (std::isfinite(candidate.logit)) return best;
-            // filter retains the exact top k including ties. The SDK greedy
-            // sampler resolves equal scores in vocabulary order.
+            if (!rejected_best) {
+                const auto best = greedy(logits);
+                if (allowed(best)) return best;
+            }
+            // Equal scores must resolve in vocabulary order, including at the cut.
+            auto higher = [](const auto & a, const auto & b) {
+                return a.logit == b.logit ? a.id < b.id : a.logit > b.logit;
+            };
+            auto probe_top = [&](size_t n) {
+                llama_token_data_array top{candidates.data(), n, -1, true};
+                llama_sampler_apply(chain.get(), &top);
+                if (size_t(top.selected) < n && std::isfinite(top.data[top.selected].logit))
+                    return top.data[top.selected].id;
+                return llama_token(LLAMA_TOKEN_NULL);
+            };
             count = sampling::filter(logits, candidates.data());
             const auto k = std::min(count, sampling::k);
-            std::partial_sort(candidates.begin(), candidates.begin() + k, candidates.begin() + count,
-                              [](const auto & a, const auto & b) {
-                                  return a.logit == b.logit ? a.id < b.id : a.logit > b.logit;
-                              });
-            llama_token_data_array shortlist{candidates.data(), k, -1, true};
-            llama_sampler_apply(chain.get(), &shortlist);
-            if (size_t(shortlist.selected) < shortlist.size && std::isfinite(shortlist.data[shortlist.selected].logit))
-                return shortlist.data[shortlist.selected].id;
-            // The grammar can reject every top-k token. Search the whole vocabulary.
+            auto begin = candidates.begin();
+            std::partial_sort(begin, begin + k, begin + count, higher);
+            if (auto id = probe_top(k); id != LLAMA_TOKEN_NULL) return id;
+
+            // The RVV filter guarantees only the first k. Rebuild from the
+            // original logits before widening the search or retrying a mask.
             count = logits.size();
-            for (size_t i = 0; i < count; ++i) candidates[i] = {llama_token(i), logits[i], 0};
+            auto restore = [&] {
+                for (size_t i = 0; i < count; ++i) candidates[i] = {llama_token(i), logits[i], 0};
+            };
+            restore();
+            constexpr size_t wide = 1024;
+            if (count > wide) {
+                std::nth_element(begin, begin + wide, candidates.end(), higher);
+                std::sort(begin, begin + wide, higher);
+                if (auto id = probe_top(wide); id != LLAMA_TOKEN_NULL) return id;
+                restore();
+            }
         } else count = sampling::filter(logits, candidates.data());
         llama_token_data_array cur{candidates.data(), count, -1, false};
         llama_sampler_apply(chain.get(), &cur);
@@ -231,6 +252,14 @@ public:
     }
     void reset() { llama_sampler_reset(chain.get()); }
     llama_token next(Decoder & engine, Input input) {
+        if (constrained) {
+            // The prompt uses select(). Decode commits one token at a time.
+            GGML_ASSERT(input.size() == 1);
+            auto best = engine.append_greedy(input);
+            llama_sampler_accept(chain.get(), input.front());
+            if (allowed(best)) return best;
+            return select(engine.last_logits(), true);
+        }
         auto logits = engine.append(input);
         // Accept only committed tokens: /continue may use the pending draw,
         // but a new question discards it. Earlier tokens leave the penalty window.
@@ -512,6 +541,12 @@ void replay(Decoder & engine, Input ids, int vocab) {
             fprintf(stderr, "greedy position=%d expected=%d actual=%d\n",
                     engine.position(), winners[step], token);
             throw runtime_error("greedy replay mismatch");
+        }
+        if (step) {
+            auto scores = engine.last_logits();
+            if (engine.position() != prompt + step ||
+                std::memcmp(scores.data(), baseline.get() + size_t(step) * vocab, scores.size_bytes()))
+                throw runtime_error("recovered logits differ from full decode");
         }
     }
     printf("greedy checks=%d exact\n", decode + 1);
@@ -921,10 +956,11 @@ void worker(Decoder & engine, const llama_model * model, const char * projector,
             grammar = std::make_unique<Sampler>(vocab, request.at("schema"));
         }
         Tokens ids;
-        Output out;
+        llama_token first;
         if (has_image) {
             engine.reset();
-            out = vision->prompt(engine, parts, capacity);
+            auto out = vision->prompt(engine, parts, capacity);
+            first = grammar ? grammar->select(out) : greedy(out);
         } else {
             if (messages[0].at("role").get<string>() != "system") ids = prefix;
             for (const auto & part : parts) {
@@ -933,10 +969,10 @@ void worker(Decoder & engine, const llama_model * model, const char * projector,
                     throw std::invalid_argument("prompt exceeds context");
                 ids.insert(ids.end(), tokens.begin(), tokens.end());
             }
-            out = engine.prompt(ids, request.contains("cache_text") && request.at("cache_text").get<bool>());
+            auto tail = engine.prepare_prompt(ids, request.contains("cache_text") && request.at("cache_text").get<bool>());
+            first = grammar ? grammar->select(engine.append(tail)) : engine.append_greedy(tail);
         }
         const int used = engine.position();
-        const auto first = grammar ? grammar->select(out) : greedy(out);
         string answer;
         ReplyText text;
         text.buffer = &answer;

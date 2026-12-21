@@ -1,0 +1,13 @@
+case,trial,ms,input,generated,stop,answer
+plain,0,108.693,19,1,stop,"""Blue"""
+guided,0,193.387,22,5,stop,"""{\""object\"":\""blue\""}"""
+conflict,0,341.578,23,11,stop,"""{\n  \""object\"": \""blue\""\n}"""
+plain,1,97.668,19,1,stop,"""Blue"""
+guided,1,192.49,22,5,stop,"""{\""object\"":\""blue\""}"""
+conflict,1,340.191,23,11,stop,"""{\n  \""object\"": \""blue\""\n}"""
+plain,2,97.425,19,1,stop,"""Blue"""
+guided,2,191.773,22,5,stop,"""{\""object\"":\""blue\""}"""
+conflict,2,340.646,23,11,stop,"""{\n  \""object\"": \""blue\""\n}"""
+plain,3,97.29,19,1,stop,"""Blue"""
+guided,3,190.453,22,5,stop,"""{\""object\"":\""blue\""}"""
+conflict,3,340.434,23,11,stop,"""{\n  \""object\"": \""blue\""\n}"""

@@ -1,5 +1,9 @@
 # k3-llm benchmarks — K3 with 32 GiB
 
+See [v1.5 short text requests](results/v1.5/README.md) for first-token selection, graph reuse and A100 reader counts.
+
+See [v1.4 strict JSON](results/v1.4/README.md) for vocabulary selection, image requests and replay checks.
+
 See [v1.3 execution paths](results/v1.3/README.md) for distant copy, forced decode and rejected hardware changes.
 
 See [v1.2 worker and hardware measurements](results/v1.2/README.md) for text reuse, generation, JSON and hardware limits.
